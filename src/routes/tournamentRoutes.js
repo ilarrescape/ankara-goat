@@ -1,11 +1,12 @@
 const express = require('express');
 const multer = require('multer');
 const { Op } = require('sequelize');
-const { sequelize, Tournament, TournamentParticipant, TournamentInvitation, Match, Game, User, Team, StandingsTiebreak,FederationMember } = require('../models');
+const { sequelize, Tournament, TournamentParticipant, TournamentInvitation, Match, Game, User, Team, Question, StandingsTiebreak,FederationMember } = require('../models');
 const auth = require('../middleware/auth');
 const { validateBoardSize, buildSchedule } = require('../services/tournamentService');
 const { validateTournamentSettings, trophyTier, trophyAsset, STATUS_LABELS } = require('../services/tournamentRules');
 const { roomCode } = require('../utils/random');
+const {normalizeBank}=require('../services/arenaCompetition');
 const { sortStandings, serializeStanding } = require('../services/standingsService');
 const { latestActivity, tournamentManagementPolicy } = require('../services/tournamentManagementService');
 const { ensureShareCode } = require('../services/publicShareService');
@@ -74,6 +75,9 @@ function normalizeTournamentPayload(body, organizerId) {
   const normalizedSettings = validateTournamentSettings(format, maxParticipants, { ...settings, maxParticipants });
   // La imagen y posición sólo se alteran en endpoints autorizados del banner.
   for(const field of ['bannerImageUrl','bannerPositionX','bannerPositionY'])delete normalizedSettings[field];
+  delete normalizedSettings.customBank;
+  normalizedSettings.knowledgeMode=settings.knowledgeMode==='custom'?'custom':'football';
+  normalizedSettings.knowledgeMaterials=Array.isArray(settings.knowledgeMaterials)?settings.knowledgeMaterials.slice(0,100).map(x=>String(x).slice(0,2000)):[];
   const specialCellPercent = Number(settings.specialCellPercent || 25);
   if (specialCellPercent < 20 || specialCellPercent > 35) throw new Error('Los casilleros especiales deben representar entre 20% y 35% del tablero.');
   normalizedSettings.specialCellPercent = specialCellPercent;
@@ -95,6 +99,7 @@ router.post('/', async (req, res, next) => {
     const result=await sequelize.transaction(async transaction=>{
       const seasonNumber=await nextSeasonNumber({name:payload.name,organizerId:req.user.id},transaction);
       const tournament=await Tournament.create({ name:payload.name, format:payload.format, boardSize:payload.boardSize, settings:payload.settings, organizerId:req.user.id, status:'open', accessCode,seasonNumber },{transaction});
+      if(payload.settings.knowledgeMode==='custom')await saveCustomBank(tournament.id,req.body.customBank??[],transaction);
       await TournamentParticipant.create({tournamentId:tournament.id,userId:req.user.id,seed:1},{transaction});
       const invitations=payload.invitedIds.length?await TournamentInvitation.bulkCreate(payload.invitedIds.map(inviteeId=>({tournamentId:tournament.id,inviterId:req.user.id,inviteeId,status:'pending'})),{transaction}):[];
       return {tournament:tournamentJson(tournament),invitations};
@@ -213,6 +218,8 @@ router.put('/:id', async (req, res, next) => {
       if (!tournament || tournament.status === 'cancelled') throw new Error('Torneo no encontrado.');
       if (Number(tournament.organizerId) !== Number(req.user.id)) throw new Error('Solo el creador puede editar el torneo.');
 
+      if(tournament.settings?.knowledgeMode==='custom'&&tournament.status!=='open')throw new Error('El banco y el formato se bloquean al iniciar.');
+      if(tournament.settings?.knowledgeMode==='custom'&&req.body.settings?.knowledgeMode===undefined){payload.settings.knowledgeMode='custom';payload.settings.knowledgeMaterials=tournament.settings.knowledgeMaterials||[];}
       const management = await tournamentManagement(tournament, transaction);
       if (!management.canEdit) {
         if (management.hasPlayedMatches) throw new Error('El torneo ya tiene partidos jugados y ya no se puede editar.');
@@ -312,6 +319,16 @@ router.delete('/:id', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+async function saveCustomBank(tournamentId,raw,transaction){
+  const normalized=normalizeBank(raw);
+  // Only pre-start; keep old rows disabled instead of deleting referenced question IDs.
+  await Question.update({active:false},{where:{customTournamentId:tournamentId},transaction});
+  if(normalized.length)await Question.bulkCreate(normalized.map(q=>({customTournamentId:tournamentId,type:'multiple_choice',prompt:q.prompt,options:q.options,correctAnswer:q.options[q.correct],category:q.category,knowledgeArea:q.category,tier:2,difficulty:Number(q.difficulty)||(['fácil','facil'].includes(q.difficulty)?1:['difícil','dificil'].includes(q.difficulty)?4:2),answerSeconds:q.timeSeconds,active:true,reviewStatus:'published'})),{transaction,validate:true});
+  return normalized.length;
+}
+router.put('/:id/custom-bank',async(req,res,next)=>{try{const count=await sequelize.transaction(async transaction=>{const t=await Tournament.findByPk(Number(req.params.id),{transaction,lock:transaction.LOCK.UPDATE});if(!t||Number(t.organizerId)!==Number(req.user.id)||t.status!=='open'||t.federationId)throw new Error('Banco privado editable sólo por su organizador antes del inicio.');const n=await saveCustomBank(t.id,req.body.bank,transaction);t.settings={...t.settings,knowledgeMode:'custom',knowledgeMaterials:Array.isArray(req.body.materials)?req.body.materials.slice(0,100).map(x=>String(x).slice(0,2000)):[]};await t.save({transaction});return n;});res.json({count});}catch(e){next(e);}});
+router.get('/:id/custom-bank',async(req,res,next)=>{try{const t=await Tournament.findByPk(Number(req.params.id));if(!t||Number(t.organizerId)!==Number(req.user.id)||t.status!=='open')throw new Error('Banco sólo disponible al organizador antes del inicio.');const qs=await Question.findAll({where:{customTournamentId:t.id,active:true},order:[['id','ASC']]});res.json({preguntas:qs.map(q=>({enunciado:q.prompt,opciones:q.options,respuesta_correcta:q.options.indexOf(q.correctAnswer),categoria:q.category,dificultad:String(q.difficulty),tiempo_segundos:q.answerSeconds})),materials:t.settings.knowledgeMaterials||[]});}catch(e){next(e);}});
+
 router.post('/:id/start', async (req, res, next) => {
   try {
     const tournament = await Tournament.findByPk(Number(req.params.id));
@@ -325,8 +342,11 @@ router.post('/:id/start', async (req, res, next) => {
     if(ids.length!==maxParticipants) throw new Error(`El torneo necesita completar sus ${maxParticipants} cupos antes de iniciar. Actualmente hay ${ids.length}.`);
     const normalizedSettings=validateTournamentSettings(tournament.format,ids.length,tournament.settings||{});
     const built = buildSchedule(tournament.format, ids, normalizedSettings);
+    if(tournament.settings?.knowledgeMode==='custom'){const qs=await Question.findAll({where:{customTournamentId:tournament.id,active:true},attributes:['category','difficulty','answerSeconds']});const needed=Math.max(2,...built.matches.map(m=>m.participants.length));const groups=new Map();for(const q of qs){const key=JSON.stringify([q.category,q.difficulty,q.answerSeconds]);groups.set(key,(groups.get(key)||0)+1);}if(![...groups.values()].some(n=>n>=needed))throw new Error('Banco personalizado insuficiente: se necesitan al menos '+needed+' preguntas equivalentes por turno de trivia.');}
 
     await sequelize.transaction(async transaction => {
+      const locked=await Tournament.findByPk(tournament.id,{transaction,lock:transaction.LOCK.UPDATE});
+      if(!locked||locked.status!=='open'||new Date(locked.updatedAt).getTime()!==new Date(tournament.updatedAt).getTime())throw new Error('El torneo cambió; volvé a intentar.');
       await Match.destroy({ where: { tournamentId: tournament.id }, transaction });
       await TournamentParticipant.update({ groupCode: null, points: 0, played: 0, wins: 0, draws: 0, losses: 0, positionPoints: 0, correctAnswers: 0, incorrectAnswers: 0, tiebreakRank: null, eliminated: false, eliminationReason: null, finalPosition: null }, { where: { tournamentId: tournament.id }, transaction });
       if (built.groups) {
@@ -370,7 +390,7 @@ router.post('/:id/matches/:matchId/game', async (req, res, next) => {
       boardSize: tournament.boardSize,
       tournamentId: tournament.id,
       matchId: match.id,
-      state: { boardSize: tournament.boardSize, phase: 'lobby', players, organizerId: req.user.id, settings: { questionMode: tournament.settings?.questionMode || 'ankara', specialCellPercent:Number(tournament.settings?.specialCellPercent||25), isTournament:true, competitionPointsEnabled:['league','group','shared_league'].includes(match.stage), tournamentParticipantCount:Number(tournament.settings?.maxParticipants||match.participants.length), tournamentFormat:tournament.format, tournamentStage:match.stage } },
+      state: { boardSize: tournament.boardSize, phase: 'lobby', players, organizerId: req.user.id, settings: { knowledgeMode:tournament.settings?.knowledgeMode||'football', questionMode: tournament.settings?.questionMode || 'ankara', specialCellPercent:Number(tournament.settings?.specialCellPercent||25), isTournament:true, competitionPointsEnabled:['league','group','shared_league'].includes(match.stage), tournamentParticipantCount:Number(tournament.settings?.maxParticipants||match.participants.length), tournamentFormat:tournament.format, tournamentStage:match.stage } },
       status: 'lobby'
     });
     match.status = 'ready';
@@ -401,7 +421,7 @@ router.post('/:id/tiebreaks/:tiebreakId/game', async (req, res, next) => {
       return { userId:u.id, username:u.username, eloRating:u.eloRating, level:u.level, team:u.Team ? { id:u.Team.id, name:u.Team.name, crestEmoji:u.Team.crestEmoji, crestUrl:u.Team.crestUrl, primaryColor:u.Team.primaryColor, secondaryColor:u.Team.secondaryColor, shirtPattern:u.Team.shirtPattern } : null };
     });
     const code=await uniqueRoomCode();
-    const game=await Game.create({ roomCode:code, name:`${tournament.name} · Desempate${tie.groupCode?` Grupo ${tie.groupCode}`:''}`, boardSize:tournament.boardSize, tournamentId:tournament.id, state:{ boardSize:tournament.boardSize, phase:'lobby', players, organizerId:req.user.id, settings:{ questionMode:tournament.settings?.questionMode||'ankara', standingsTiebreakId:tie.id, isStandingsTiebreak:true, specialCellPercent:Number(tournament.settings?.specialCellPercent||25), isTournament:true, tournamentParticipantCount:Number(tournament.settings?.maxParticipants||ids.length), tournamentFormat:tournament.format } }, status:'lobby' });
+    const game=await Game.create({ roomCode:code, name:`${tournament.name} · Desempate${tie.groupCode?` Grupo ${tie.groupCode}`:''}`, boardSize:tournament.boardSize, tournamentId:tournament.id, state:{ boardSize:tournament.boardSize, phase:'lobby', players, organizerId:req.user.id, settings:{ knowledgeMode:tournament.settings?.knowledgeMode||'football', questionMode:tournament.settings?.questionMode||'ankara', standingsTiebreakId:tie.id, isStandingsTiebreak:true, specialCellPercent:Number(tournament.settings?.specialCellPercent||25), isTournament:true, tournamentParticipantCount:Number(tournament.settings?.maxParticipants||ids.length), tournamentFormat:tournament.format } }, status:'lobby' });
     tie.gameId=game.id; tie.status='running'; await tie.save();
     res.status(201).json(game);
   } catch(e){ next(e); }

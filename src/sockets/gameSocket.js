@@ -413,7 +413,7 @@ async function resolveAnswer(
       { where: { id: questionId }, transaction }
     );
 
-    const knowledge = await updateKnowledgeForAnswer({
+    const knowledge = question.customTournamentId?{earnedXp:0}:await updateKnowledgeForAnswer({
       userId, question, correct: result.answeredCorrectly, transaction
     });
 

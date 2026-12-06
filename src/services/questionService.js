@@ -18,7 +18,7 @@ function publicQuestion(question) {
     options: order?order.map(i=>q.options[i]):q.options,
     category: q.category, competition: q.competition, knowledgeArea: q.knowledgeArea,
     questionMedia: media,
-    tier: q.tier, difficulty: q.difficulty
+    tier: q.tier, difficulty: q.difficulty, ...(q.answerSeconds?{timeSeconds:q.answerSeconds}:{})
   };
 }
 
@@ -57,7 +57,7 @@ async function candidateQuestions(where, limit = CANDIDATE_POOL_SIZE) {
   });
 }
 
-async function registerQuestionUse(gameId, question) {
+async function registerQuestionUse(gameId, question, assignedUserId=null) {
   const redis = getRedis();
   await GameQuestion.create({
     gameId, questionId: question.id, tierSnapshot: question.tier,
@@ -65,7 +65,7 @@ async function registerQuestionUse(gameId, question) {
     knowledgeAreaSnapshot: question.knowledgeArea || question.competition || question.category || 'General',
     questionSnapshot:{id:question.id,version:question.version,type:question.type,options:question.options,
       correctAnswer:question.correctAnswer,prompt:question.prompt,category:question.category,
-      questionMedia:question.questionMedia||null}
+      questionMedia:question.questionMedia||null, difficulty:question.difficulty, tier:question.tier, answerSeconds:question.answerSeconds, assignedUserId, customTournamentId:question.customTournamentId||null}
   });
   await Question.update({ lastUsedAt: new Date(), timesShown: Sequelize.literal('times_shown + 1') }, { where: { id: question.id } });
   if (redis) {
@@ -109,6 +109,21 @@ async function drawQuestion(gameId, { preferredQuestionId = null } = {}) {
     ?{federationId:federationIds.length===1?federationIds[0]:{[Op.in]:federationIds},...(tournament.federationCategory?{category:tournament.federationCategory}:{})}
     :friendly?.federationId?{federationId:Number(friendly.federationId),category:String(friendly.category)}
     :{federationId:null};
+  if(tournament?.settings?.knowledgeMode==='custom'){
+    const state=game.state||{},player=state.players?.[state.turnIndex],uid=player?.userId;
+    if(uid==null)throw new Error('Turno sin participante');
+    const all=await GameQuestion.findAll({where:{gameId},order:[['id','ASC']],raw:true});
+    const perPlayer=new Map();for(const row of all){const owner=row.questionSnapshot?.assignedUserId;if(owner==null)continue;if(!perPlayer.has(owner))perPlayer.set(owner,[]);perPlayer.get(owner).push(row.questionSnapshot);}
+    const ordinal=perPlayer.get(uid)?.length||0;let equivalent=null;for(const items of perPlayer.values())if(items[ordinal]){equivalent=items[ordinal];break;}
+    const where={customTournamentId:game.tournamentId,active:true,reviewStatus:'published'};
+    if(usedIds.length)where.id={[Op.notIn]:usedIds};
+    if(equivalent)Object.assign(where,{category:equivalent.category,difficulty:equivalent.difficulty,answerSeconds:equivalent.answerSeconds});
+    let candidates=await Question.findAll({where,order:[['id','ASC']]});
+    if(!equivalent){const count=(state.players||[]).length;const pools=new Map();for(const q of candidates){const k=JSON.stringify([q.category,q.difficulty,q.answerSeconds]);if(!pools.has(k))pools.set(k,[]);pools.get(k).push(q);}candidates=[...pools.values()].filter(p=>p.length>=count).flat();}
+    if(!candidates.length)throw new Error('Banco privado insuficiente: no quedan preguntas distintas equivalentes. No se sustituirán preguntas por otras categorías.');
+    const question=shuffle(candidates)[0];await registerQuestionUse(gameId,question,uid);return {model:question,public:publicQuestion(question),mode:'custom',desiredTier:question.tier,allowedTiers:[question.tier]};
+  }
+  poolScope.customTournamentId=null;
   const baseWhere = { active: true, reviewStatus: 'published',...poolScope };
   if (usedIds.length) baseWhere.id = { [Op.notIn]: usedIds };
   let question = null;

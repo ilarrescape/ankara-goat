@@ -1,0 +1,37 @@
+AUDITORÍA DE OCTA ARENA — V30
+
+FALLO CRÍTICO IDENTIFICADO EN V29
+- drawPlayerAreas() invocaba getRectAreaForWall() pero esa función no existía.
+- Resultado confirmado: ReferenceError de navegador y render interrumpido después del piso.
+- Solución: se creó un generador único de geometría para dibujar y colisionar.
+
+COLISIONES
+- Se descartaron las semielipses aproximadas de V27 y V28.
+- Un rectángulo por arco de jugador, centrado en la pared, con profundidad constante.
+- Colisión círculo-rectángulo orientado, incluyendo lados y esquinas.
+- Las áreas no se extienden sobre paredes de resorte ni entran en conflicto
+  con los sectores de movimiento cuando hay 2 o 3 jugadores.
+
+RENDER Y TEXTURAS
+- Se mantiene la imagen original base.png sin áreas preimpresas.
+- Las zonas se dibujan por encima del piso con relleno ligero y borde de color.
+- Se agregó un aviso de error si falta la ruta assets/img/base.png.
+- Se mantienen líneas radiales segmentadas, tribunas, partículas, estela y cámara.
+
+PRUEBAS REALIZADAS
+- Node.js: sintaxis del script.
+- Chromium: carga de la textura, renderizado inicial y partida rápida.
+- Configuraciones de 2, 3 y 4 jugadores, cámara y movimiento con mouse.
+- 5.400 posiciones de prueba geométrica dentro de sectores: 0 invasiones
+  de las áreas activas; 0 posiciones fuera del sector.
+- Trivia salteada: solo el jugador humano recibe 5 fallos.
+- Ruleta: apertura y pausa.
+- Escombros: primer golpe rojo; segundo golpe elimina tras el cooldown.
+- Física: simulación en las tres configuraciones, sin salida de pelota detectada.
+- Sin errores JavaScript observados en estas pruebas.
+
+LIMITACIONES DE LA REVISIÓN
+- No son pruebas exhaustivas de todas las condiciones posibles ni de rendimiento
+  en todos los teléfonos. El navegador de pruebas cargó el HTML con los recursos
+  insertados temporalmente para verificar la interfaz; las rutas del ZIP se
+  comprobaron por separado.

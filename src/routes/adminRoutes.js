@@ -13,7 +13,7 @@ router.use(auth, admin);
 
 router.get('/questions', async (req, res, next) => {
   try {
-    const where = {federationId:null};
+    const where = {federationId:null,customTournamentId:null};
     if (req.query.status) where.reviewStatus = req.query.status;
     if (req.query.tier) where.tier = Number(req.query.tier);
     if (req.query.q) where.prompt = { [Op.like]: `%${req.query.q}%` };
@@ -26,7 +26,7 @@ router.get('/questions', async (req, res, next) => {
 
 router.get('/question-stats', async (req, res, next) => {
   try {
-    const rows = await Question.findAll({where:{federationId:null}, attributes: ['type','tier','reviewStatus','active'], raw: true });
+    const rows = await Question.findAll({where:{federationId:null,customTournamentId:null}, attributes: ['type','tier','reviewStatus','active'], raw: true });
     const stats = { total: rows.length, byType: {}, byTier: {}, byStatus: {}, active: 0 };
     for (const row of rows) {
       stats.byType[row.type] = (stats.byType[row.type] || 0) + 1;
@@ -58,7 +58,7 @@ router.post('/questions', async (req, res, next) => {
 
 router.patch('/questions/:id', async (req, res, next) => {
   try {
-    const q = await Question.findByPk(Number(req.params.id));
+    const q = await Question.findOne({where:{id:Number(req.params.id),customTournamentId:null}});
     if (!q||q.federationId) return res.status(404).json({ error: 'Pregunta inexistente.' });
     const allowed = ['type','prompt','options','correctAnswer','category','competition','knowledgeArea','tier','difficulty','reviewStatus','active'];
     for (const key of allowed) if (req.body[key] !== undefined) q[key] = req.body[key];
@@ -90,7 +90,7 @@ router.post('/questions/import', upload.single('file'), async (req, res, next) =
 
 router.delete('/questions/:id', async (req, res, next) => {
   try {
-    const q = await Question.findByPk(Number(req.params.id));
+    const q = await Question.findOne({where:{id:Number(req.params.id),customTournamentId:null}});
     if (!q||q.federationId) return res.status(404).json({ error: 'Pregunta inexistente.' });
     await q.destroy();
     res.json({ ok: true, id: Number(req.params.id) });

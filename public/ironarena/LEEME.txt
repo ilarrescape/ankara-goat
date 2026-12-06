@@ -1,0 +1,25 @@
+ANKARAGOAT — OCTA ARENA V30
+
+CÓMO ABRIR
+1. Extraé el ZIP conservando la estructura de carpetas.
+2. Abrí index.html con Chrome o Firefox (no lo muevas fuera de su carpeta).
+3. Antes de jugar, configurá la cámara desde los botones superiores.
+4. Elegí 2, 3 o 4 jugadores. Probá "Partida rápida" o "Iniciar preguntas".
+
+CONTENIDOS
+  index.html
+  assets/img/base.png            Textura de cancha original sin áreas
+  assets/audio/Calle_Moneda.mp3  Música de fondo
+  REVISION_V30.txt               Auditoría y pruebas
+
+ÁREAS
+- Una por jugador, centrada delante de su arco y pegada a su pared.
+- Todas miden aproximadamente 164 × 82 unidades del tablero.
+- Cada una tiene el color correspondiente a su ficha y relleno transparente.
+- La restricción física usa exactamente la misma geometría rectangular visible.
+- No afectan a la pelota ni a los escombros; solo bloquean fichas.
+
+CONTROLES
+- Ficha: mouse sin clic, dedo sobre la cancha, o WASD/flechas.
+- Cámara: únicamente botones superiores (girar, inclinar, zoom, desplazar y vistas).
+- Audio: controles independientes de música y efectos.

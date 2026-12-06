@@ -187,6 +187,8 @@ const Game = sequelize.define('Game', {
 });
 
 const Question = sequelize.define('Question', {
+  customTournamentId: { type: DataTypes.INTEGER.UNSIGNED, allowNull: true },
+  answerSeconds: { type: DataTypes.SMALLINT.UNSIGNED, allowNull: true },
   id: { type: DataTypes.INTEGER.UNSIGNED, primaryKey: true, autoIncrement: true },
   type: { type: DataTypes.ENUM('multiple_choice','categorization'), allowNull: false },
   prompt: { type: DataTypes.STRING(500), allowNull: false },

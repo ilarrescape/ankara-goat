@@ -1,0 +1,11 @@
+AnkaraGOAT Arena V31 — metal y chispas
+
+- Pelota renderizada como una esfera metálica cromada (reflectancias y volumen).
+- Conserva el halo fluorescente y su estela verde.
+- Chispas animadas en los impactos de la pelota contra los lados del octógono.
+- Chispas cuando las fichas alcanzan el borde exterior del octógono.
+- El efecto assets/audio/metal.mp3 reemplaza el sonido sintetizado de pared y se usa también para las fichas contra el borde.
+- Control «Metal / rebotes» para modificar el volumen de esos efectos.
+- Se conserva el audio de fondo Calle_Moneda.mp3 y el resto de la mecánica.
+
+Uso: extraer el ZIP completo. Abrir index.html con un navegador moderno, o servir la carpeta desde un servidor local. Activar el juego con «PARTIDA RÁPIDA (DEMO)» para habilitar el audio.

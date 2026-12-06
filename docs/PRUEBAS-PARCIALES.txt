@@ -1,0 +1,178 @@
+TAP version 13
+# Subtest: motor independiente, arco limitado por errores propios
+ok 1 - motor independiente, arco limitado por errores propios
+  ---
+  duration_ms: 3.815235
+  type: 'test'
+  ...
+# Subtest: entrada validada y movimiento por servidor
+ok 2 - entrada validada y movimiento por servidor
+  ---
+  duration_ms: 3.191281
+  type: 'test'
+  ...
+# Subtest: abandono conserva orden de eliminación
+ok 3 - abandono conserva orden de eliminación
+  ---
+  duration_ms: 1.041841
+  type: 'test'
+  ...
+# Subtest: tiempo sin power-ups, abandono inferior
+ok 4 - tiempo sin power-ups, abandono inferior
+  ---
+  duration_ms: 6.20534
+  type: 'test'
+  ...
+# Subtest: desconexión acumulada e inmovilidad
+ok 5 - desconexión acumulada e inmovilidad
+  ---
+  duration_ms: 54.842578
+  type: 'test'
+  ...
+# Subtest: muerte súbita sin trivia ni estrellas
+ok 6 - muerte súbita sin trivia ni estrellas
+  ---
+  duration_ms: 0.66937
+  type: 'test'
+  ...
+# Subtest: arco individual limitado
+ok 7 - arco individual limitado
+  ---
+  duration_ms: 2.099546
+  type: 'test'
+  ...
+# Subtest: puntuación por posición y empate exacto
+ok 8 - puntuación por posición y empate exacto
+  ---
+  duration_ms: 0.316799
+  type: 'test'
+  ...
+# Subtest: ausencias no cambian escala
+ok 9 - ausencias no cambian escala
+  ---
+  duration_ms: 0.434572
+  type: 'test'
+  ...
+# Subtest: resultado inválido no se acepta
+ok 10 - resultado inválido no se acepta
+  ---
+  duration_ms: 0.146837
+  type: 'test'
+  ...
+# Subtest: supervivencia conserva posición efectiva
+ok 11 - supervivencia conserva posición efectiva
+  ---
+  duration_ms: 0.221128
+  type: 'test'
+  ...
+# Subtest: tiempo: abandono por debajo de quienes completan
+ok 12 - tiempo: abandono por debajo de quienes completan
+  ---
+  duration_ms: 0.407432
+  type: 'test'
+  ...
+# Subtest: tiempo: abandonos simultáneos y sin trivia
+ok 13 - tiempo: abandonos simultáneos y sin trivia
+  ---
+  duration_ms: 0.471798
+  type: 'test'
+  ...
+# Subtest: desempate: incumplimientos equivalentes
+ok 14 - desempate: incumplimientos equivalentes
+  ---
+  duration_ms: 0.129873
+  type: 'test'
+  ...
+# Subtest: ruleta reduce a cuatro sin duplicados
+ok 15 - ruleta reduce a cuatro sin duplicados
+  ---
+  duration_ms: 0.799863
+  type: 'test'
+  ...
+# Subtest: ELO por pares, normalizado, suma cero
+ok 16 - ELO por pares, normalizado, suma cero
+  ---
+  duration_ms: 0.569673
+  type: 'test'
+  ...
+# Subtest: formatos originales, grupos grandes en 1v1
+ok 17 - formatos originales, grupos grandes en 1v1
+  ---
+  duration_ms: 1.133667
+  type: 'test'
+  ...
+# Subtest: grupos pequeños comparten arena
+ok 18 - grupos pequeños comparten arena
+  ---
+  duration_ms: 0.342457
+  type: 'test'
+  ...
+# Subtest: preguntas diferentes y equivalentes
+ok 19 - preguntas diferentes y equivalentes
+  ---
+  duration_ms: 0.897738
+  type: 'test'
+  ...
+# Subtest: tablero acepta todos los enteros de 30 a 70
+ok 20 - tablero acepta todos los enteros de 30 a 70
+  ---
+  duration_ms: 1.26425
+  type: 'test'
+  ...
+# Subtest: round robin cubre cada par una vez
+ok 21 - round robin cubre cada par una vez
+  ---
+  duration_ms: 0.551065
+  type: 'test'
+  ...
+# Subtest: liga 1v1 admite 4 a 30
+ok 22 - liga 1v1 admite 4 a 30
+  ---
+  duration_ms: 0.826272
+  type: 'test'
+  ...
+# Subtest: tablero compartido exige 4-8 y mínimo tres fechas
+ok 23 - tablero compartido exige 4-8 y mínimo tres fechas
+  ---
+  duration_ms: 0.261948
+  type: 'test'
+  ...
+# Subtest: puntos multijugador son n-posicion
+ok 24 - puntos multijugador son n-posicion
+  ---
+  duration_ms: 1.069362
+  type: 'test'
+  ...
+# Subtest: copas directas sólo 4/8/16/32/64 sin preliminares
+ok 25 - copas directas sólo 4/8/16/32/64 sin preliminares
+  ---
+  duration_ms: 3.162538
+  type: 'test'
+  ...
+# Subtest: nuevos formatos de liguilla son válidos
+ok 26 - nuevos formatos de liguilla son válidos
+  ---
+  duration_ms: 1.943595
+  type: 'test'
+  ...
+# Subtest: grupos compartidos sólo hasta 8 integrantes y mínimo 3 fechas
+ok 27 - grupos compartidos sólo hasta 8 integrantes y mínimo 3 fechas
+  ---
+  duration_ms: 0.470516
+  type: 'test'
+  ...
+# Subtest: formato especial de 4 crea un grupo y una final entre los dos clasificados
+ok 28 - formato especial de 4 crea un grupo y una final entre los dos clasificados
+  ---
+  duration_ms: 1.887252
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 146.082464

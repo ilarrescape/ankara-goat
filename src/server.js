@@ -25,6 +25,8 @@ const publicShareRoutes = require('./routes/publicShareRoutes');
 const { getPublicMatchByCode, getPublicTournamentByCode } = require('./services/publicShareService');
 const { applyEloDecayBatch } = require('./services/eloService');
 const gameSocket = require('./sockets/gameSocket');
+const arenaRuntime = require('./services/arenaRuntime');
+const arenaRoutes = require('./routes/arenaRoutes');
 const federationRoutes=require('./routes/federationRoutes');
 const {refreshInactivity}=require('./services/federationService');
 
@@ -117,6 +119,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/moderation', moderationRoutes);
 app.use('/api/rules', rulesRoutes);
 app.use('/api/federations', federationRoutes);
+app.use('/api/arena', arenaRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err);
@@ -146,6 +149,7 @@ const port = Number(process.env.PORT || 3000);
     if (shouldAutoMigrate) await runMigrations();
     await configureRedisAdapter();
     gameSocket(io);
+    await arenaRuntime.start(io);
     applyEloDecayBatch().catch(err=>console.error('[elo decay]',err.message));
     refreshInactivity().catch(err=>console.error('[federation inactivity]',err.message));
     setInterval(()=>refreshInactivity().catch(err=>console.error('[federation inactivity]',err.message)), 24*60*60*1000).unref();
@@ -159,6 +163,7 @@ const port = Number(process.env.PORT || 3000);
 
 async function shutdown(signal) {
   console.log(`Cerrando Ankara GOAT (${signal})...`);
+  await arenaRuntime.stop().catch(() => {});
   await closeTimers().catch(() => {});
   await closeRedis().catch(() => {});
   await new Promise(resolve => server.close(resolve));

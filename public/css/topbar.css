@@ -1,0 +1,224 @@
+/* AnkaraGOAT · Cabecera principal responsive (2026-12-03).
+   Aislada del resto de páginas. Conserva IDs y eventos de app.js. */
+body.main-topbar-layout { --topbar-h: 100px; }
+.main-topbar-layout .topbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "brand title games session";
+  align-items: center;
+  justify-content: stretch;
+  gap: clamp(10px, 1.4vw, 24px);
+  padding: 8px clamp(16px, 2.4vw, 42px);
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(54, 185, 151, .14), transparent 43%),
+    radial-gradient(ellipse at 85% 100%, rgba(64, 167, 124, .12), transparent 45%),
+    linear-gradient(120deg, #071e1b, #041210 55%, #09211d);
+  border-bottom: 1px solid rgba(125, 231, 143, .65);
+  box-shadow: 0 5px 22px rgba(0,0,0,.3);
+}
+.main-topbar-layout .topbar .brand {
+  grid-area: brand;
+  align-self: center;
+  min-width: 0;
+  padding-right: clamp(10px, 1.2vw, 20px);
+  border-right: 1px solid rgba(98,239,212,.22);
+}
+.main-topbar-layout .topbar .brand img {
+  width: clamp(120px, 11vw, 190px);
+  height: auto;
+  max-height: calc(var(--topbar-h) - 18px);
+  object-fit: contain;
+  transform: none;
+  filter: drop-shadow(0 2px 8px rgba(98,239,212,.18));
+}
+.main-topbar-layout .topbar-tagline {
+  grid-area: title;
+  position: static;
+  display: block;
+  transform: none;
+  min-width: 0;
+  white-space: normal;
+  font-size: clamp(20px, 2.05vw, 36px);
+  line-height: 1.16;
+  font-weight: 800;
+  letter-spacing: -.035em;
+  color: #f5faf7;
+  text-align: center;
+}
+.main-topbar-layout .topbar-tagline strong { color: var(--gold); white-space: nowrap; }
+.main-topbar-layout .topbar-games {
+  grid-area: games;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.main-topbar-layout .topbar-link,
+.main-topbar-layout #sessionActions #logoutBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  gap: 7px;
+  min-height: 42px;
+  padding: 9px 13px;
+  border: 1px solid rgba(111,169,178,.54);
+  border-radius: 999px;
+  background: rgba(80,143,152,.09);
+  color: #f5faf7;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: none;
+  transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.main-topbar-layout .topbar-link svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.main-topbar-layout .topbar-link-primary {
+  border-color: #a5ff50;
+  background: linear-gradient(115deg, rgba(165,255,24,.15), rgba(98,239,212,.05));
+  box-shadow: 0 0 13px rgba(165,255,24,.10);
+}
+.main-topbar-layout .topbar-link-primary svg { color: #b9ff64; }
+.main-topbar-layout .topbar-link:hover,
+.main-topbar-layout #sessionActions #logoutBtn:hover {
+  border-color: var(--mint);
+  background: rgba(98,239,212,.14);
+  transform: none;
+}
+.main-topbar-layout .topbar-link:focus-visible,
+.main-topbar-layout .topbar button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.main-topbar-layout #sessionActions {
+  grid-area: session;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+.main-topbar-layout .topbar .audio-controls {
+  flex: none;
+  margin: 0;
+  padding: 4px;
+  gap: 3px;
+  min-height: 42px;
+  border-color: rgba(111,169,178,.48);
+  background: rgba(80,143,152,.08);
+  box-shadow: none;
+}
+.main-topbar-layout .topbar .audio-control-btn {
+  width: 30px;
+  height: 30px;
+  font-size: 17px;
+  flex: none;
+}
+/* Sustituye sólo el aspecto del glifo emoji; app.js sigue controlando
+   el estado y actualiza aria-label al pausar/reanudar. */
+.main-topbar-layout .topbar #audioToggle {
+  position: relative;
+  font-size: 0;
+  background: #62efd4;
+  color: #06231c;
+}
+.main-topbar-layout .topbar #audioToggle::before {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 12px;
+  border-left: 3px solid currentColor;
+  border-right: 3px solid currentColor;
+  box-sizing: border-box;
+}
+.main-topbar-layout .topbar #audioToggle[aria-label^="Reanudar"]::before {
+  width: 0;
+  height: 0;
+  border: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-left: 9px solid currentColor;
+  margin-left: 2px;
+}
+.main-topbar-layout .topbar .audio-volume-value {
+  display: inline-block;
+  min-width: 32px;
+  padding: 0 3px 0 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.main-topbar-layout #sessionActions #logoutBtn { padding-inline: 11px; }
+.main-topbar-layout #sessionActions #logoutBtn .icon { flex: none; }
+@media (min-width: 1200px) and (max-height: 740px) {
+  body.main-topbar-layout { --topbar-h: 78px; }
+}
+/* Dos filas en tablets y notebooks estrechas, sin elementos absolutos. */
+@media (min-width: 769px) and (max-width: 1199px) {
+  body.main-topbar-layout { --topbar-h: 126px; }
+  .main-topbar-layout .topbar {
+    grid-template-columns: auto minmax(0,1fr) auto;
+    grid-template-rows: minmax(0,1fr) auto;
+    grid-template-areas: "brand title session" "games games games";
+    gap: 5px 15px;
+    padding: 6px 18px 9px;
+  }
+  .main-topbar-layout .topbar .brand img { width: 128px; max-height: 62px; }
+  .main-topbar-layout .topbar-tagline { font-size: clamp(22px, 2.8vw, 32px); }
+  .main-topbar-layout .topbar-games { justify-content: center; }
+  .main-topbar-layout .topbar-link { min-height: 36px; padding-block: 7px; }
+}
+@media (max-width: 768px) {
+  body.main-topbar-layout { --topbar-h: 112px; }
+  .main-topbar-layout .topbar {
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-rows: minmax(0,1fr) auto;
+    grid-template-areas: "brand session" "games games";
+    gap: 4px 8px;
+    padding: 5px 10px 8px;
+  }
+  .main-topbar-layout .topbar .brand { border: 0; padding: 0; justify-self: start; }
+  .main-topbar-layout .topbar .brand img { width: clamp(90px, 23vw, 132px); max-width: 100%; max-height: 57px; }
+  .main-topbar-layout .topbar-tagline { display: none; }
+  .main-topbar-layout .topbar-games { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 7px; }
+  .main-topbar-layout .topbar-link { min-width: 0; min-height: 38px; font-size: 12px; padding: 6px 7px; gap: 5px; }
+  .main-topbar-layout .topbar-link svg { width: 17px; height: 17px; }
+  .main-topbar-layout #sessionActions { gap: 5px; }
+  .main-topbar-layout .topbar .audio-controls { padding: 3px; min-height: 36px; gap: 2px; }
+  .main-topbar-layout .topbar .audio-control-btn { width: 28px; height: 28px; }
+  .main-topbar-layout #sessionActions #logoutBtn { width: 36px; min-height: 36px; padding: 0; }
+  .main-topbar-layout #sessionActions .logout-label { display: none; }
+  .main-topbar-layout #sessionActions #logoutBtn .icon { width: 17px; height: 17px; }
+}
+@media (max-width: 350px) {
+  .main-topbar-layout .topbar { padding-inline: 6px; gap: 4px 5px; }
+  .main-topbar-layout .topbar .audio-volume-value { display: none; }
+  .main-topbar-layout .topbar-link { font-size: 11px; padding-inline: 4px; gap: 3px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .main-topbar-layout .topbar-link { transition: none; }
+}
+/* Mantener el nombre accesible de Salir cuando sólo se ve su icono. */
+@media (max-width: 768px) {
+  .main-topbar-layout #sessionActions .logout-label {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

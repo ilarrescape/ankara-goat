@@ -318,7 +318,7 @@ function rememberSpecialQuestion(state, position, cycle, questionId) {
 
 function setQuestion(state, questionPublic) {
   if (state.phase !== 'question_pending') throw new Error('La partida no espera una pregunta.');
-  const durationMs = questionPublic.type === 'multiple_choice' ? 10_000 : 20_000;
+  const durationMs = Number.isInteger(questionPublic.timeSeconds)&&questionPublic.timeSeconds>=3&&questionPublic.timeSeconds<=120?questionPublic.timeSeconds*1000:questionPublic.type === 'multiple_choice' ? 10_000 : 20_000;
   const now = Date.now();
   const fromPosition = Number(state.pendingMove?.from ?? currentPlayer(state)?.position ?? 0);
   const provisionalDestination = Number(state.pendingMove?.to ?? fromPosition);

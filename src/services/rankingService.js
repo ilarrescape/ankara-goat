@@ -46,7 +46,8 @@ async function finalizeGameStats(gameId) {
     const ratingEntries = ordered.map(p => ({ userId: p.userId, position: p.resolvedPosition, rating: byId.get(p.userId)?.eloRating || 1000 }));
     // Los amistosos federativos no alteran el ELO ni dan puntos de campeonato.
     const isFederationFriendly=!!game.state?.settings?.federationFriendly;
-    const changes = isFederationFriendly?new Map(ids.map(id=>[id,0])):eloChanges(ratingEntries);
+    const isUnranked=tournament?.settings?.knowledgeMode==='custom'||Boolean(game.state?.settings?.isStandingsTiebreak);
+    const changes = isFederationFriendly?new Map(ids.map(id=>[id,0])):isUnranked?new Map(ids.map(id=>[id,0])):eloChanges(ratingEntries);
 
     const answers = await GameQuestion.findAll({ where: { gameId }, transaction, raw: true });
     for (const p of ordered) {
@@ -62,10 +63,12 @@ async function finalizeGameStats(gameId) {
       const eloBefore = user.eloRating;
       const eloAfter = Math.max(ELO_MIN, eloBefore + (changes.get(p.userId) || 0));
       if(!isFederationFriendly){
+        if(!isUnranked){
         user.eloRating = eloAfter;
         user.lastRankedGameAt = new Date();
         user.lastEloDecayAt = null;
         await user.save({ transaction });
+        }
       }
 
       let tournamentPoints = 0;

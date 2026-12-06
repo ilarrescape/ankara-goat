@@ -7,8 +7,9 @@
   <link rel="stylesheet" href="https://cdn-uicons.flaticon.com/4.0.0/uicons-regular-rounded/css/uicons-regular-rounded.css" />
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/styles.css?v=20261111-ui" />
+  <link rel="stylesheet" href="/css/topbar.css?v=20261203-1" />
 </head>
-<body class="intro-pending">
+<body class="intro-pending main-topbar-layout">
   <div id="introSplash" class="intro-splash" aria-hidden="true">
     <div id="introConfetti" class="intro-confetti"></div>
     <img id="introLogo" class="intro-logo" src="/assets/images/logo-ankara-goat.png" alt="" />
@@ -17,7 +18,17 @@
   <div class="stadium-bg-overlay" aria-hidden="true"></div>
   <header class="topbar">
     <button class="brand" data-go-home aria-label="Ankara GOAT"><img src="/assets/images/logo-ankara-goat.png" alt="Ankara GOAT"><span class="brand-wordmark">ANKARA <b>GOAT</b></span></button>
-    <div class="topbar-tagline">¿Cuánto Sabés de <strong>Fútbol?</strong></div>
+    <div class="topbar-tagline">¿Cuánto sabés de <strong>Fútbol?</strong></div>
+    <nav class="topbar-games" aria-label="Videojuegos">
+      <a class="topbar-link topbar-link-primary" href="/ironarena/tournaments.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 3h8v7a4 4 0 0 1-8 0V3ZM8 5H4v2a5 5 0 0 0 5 5m7-7h4v2a5 5 0 0 1-5 5m-3 2v5m-4 2h8"/></svg>
+        <span>IronArena · torneos</span>
+      </a>
+      <a class="topbar-link" href="/ironarena/">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="4"/><path d="m11 13 9-9m-5 0h5v5"/></svg>
+        <span>Práctica local</span>
+      </a>
+    </nav>
     <div id="sessionActions"></div>
   </header>
 
