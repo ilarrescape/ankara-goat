@@ -8,7 +8,7 @@ const { Server } = require('socket.io');
 const { createAdapter } = require('@socket.io/redis-adapter');
 const { sequelize } = require('./models');
 const { runMigrations } = require('./config/migrations');
-const { redisEnabled, createRedisConnection, closeRedis } = require('./config/redis');
+const { redisEnabled, createRedisConnection, closeRedis, connectSocketRedis } = require('./config/redis');
 const { closeTimers } = require('./services/timerService');
 const authRoutes = require('./routes/authRoutes');
 const teamRoutes = require('./routes/teamRoutes');
@@ -132,11 +132,14 @@ async function configureRedisAdapter() {
     console.log('Redis desactivado: Socket.IO y timers usarán modo local de desarrollo.');
     return;
   }
-  const pubClient = createRedisConnection();
-  const subClient = pubClient.duplicate();
-  pubClient.on('error', err => console.error('[socket redis pub]', err.message));
-  subClient.on('error', err => console.error('[socket redis sub]', err.message));
-  io.adapter(createAdapter(pubClient, subClient, { publishOnSpecificResponseChannel: true }));
+  const { pubClient, subClient } = await connectSocketRedis();
+  try {
+    io.adapter(createAdapter(pubClient, subClient, { publishOnSpecificResponseChannel: true }));
+  } catch (err) {
+    pubClient.disconnect();
+    subClient.disconnect();
+    throw err;
+  }
   console.log('Socket.IO Redis Adapter activo.');
 }
 
