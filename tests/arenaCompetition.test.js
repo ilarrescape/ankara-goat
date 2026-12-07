@@ -34,6 +34,19 @@ test('amistoso empatado no inventa campeón ni crea desempate de torneo',()=>{
 });
 test('amistoso valida cupos y conserva reglas de torneos',()=>{
  assert.throws(()=>R.config({name:'Amistoso',capacity:5},{friendly:true}));assert.throws(()=>R.config({name:'Amistoso',capacity:1},{friendly:true}));assert.throws(()=>R.config({name:'Torneo',capacity:2,format:'friendly'}));
- assert.throws(()=>R.initialize(R.config({name:'Amistoso',capacity:3},{friendly:true}),['a','b']));
+ assert.equal(R.initialize(R.config({name:'Amistoso',capacity:3},{friendly:true}),['a','b']).matches[0].participants.length,2);
  const c=R.config({name:'Amistoso',capacity:2,mode:'timed',powerUps:true},{friendly:true});assert.equal(c.game.powerUps,false);
+});
+
+test('amistoso con cupo cuatro inicia con dos o tres, pero no uno ni cinco',()=>{
+ const c=R.config({name:'Amistoso',capacity:4},{friendly:true});
+ for(const n of [2,3,4])assert.deepEqual(R.initialize(c,ids.slice(0,n)).matches[0].participants,ids.slice(0,n));
+ assert.throws(()=>R.initialize(c,['a']));assert.throws(()=>R.initialize(c,[...ids,'e']));assert.throws(()=>R.initialize(c,['a','a']));
+ assert.throws(()=>R.initialize(cfg(),ids.slice(0,2)));
+});
+test('revancha mantiene código, conserva resultado anterior y crea una partida distinta',()=>{
+ const config=R.config({name:'Amistoso',capacity:4},{friendly:true});const d=doc(config,['a','b']);const m=d.matches[0];
+ assert.throws(()=>R.reopenFriendly(d));finish(d,m,[['a'],['b']]);R.progress(d);const id=m.id;
+ R.reopenFriendly(d);assert.equal(d.status,'open');assert.equal(d.friendlyHistory[0].matches[0].id,id);assert.equal(d.friendlyHistory[0].champion,'a');assert.equal(d.champion,null);assert.equal(d.players.length,2);assert.throws(()=>R.reopenFriendly(d));
+ const next=R.initialize(config,['a','b']);assert.notEqual(next.matches[0].id,id);assert.equal(next.matches[0].result,null);
 });

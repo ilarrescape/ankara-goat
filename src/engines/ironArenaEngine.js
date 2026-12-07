@@ -2,45 +2,31 @@
 // Física portada del IronArena V31 suministrado: geometría, colisiones y estrellas (sin tribunas ni escombros).
 // Instancia sin DOM. El transporte de red y la persistencia se implementan aparte.
 const { randomInt } = require('node:crypto');
+const {sweptCircleTime}=require('./arenaCollision');
 const {goalSize,scoreMatch,timedGroups,survivalGroups}=require('../services/ironArenaRules');
-function createArena({participants,mode='survival',durationSeconds=180,lives=5,powerUps=false,goalConfig={},trivia=false}={}){
+function createArena({participants,mode='survival',durationSeconds=180,lives=5,powerUps=false,goalConfig={},trivia=false,randomInteger=randomInt}={}){
  if(!Array.isArray(participants)||participants.length<2||participants.length>4||participants.some(p=>p.id==null)||new Set(participants.map(p=>p.id)).size!==participants.length)throw Error('Participantes inválidos');
  if(!['survival','timed','sudden_death'].includes(mode)||!Number.isInteger(lives)||lives<1||lives>20||!Number.isFinite(durationSeconds)||durationSeconds<=0)throw Error('Configuración inválida');
  if(mode==='sudden_death'){lives=1;trivia=false;}
  powerUps=Boolean(powerUps&&mode==='survival');
  let star=null,starPhase='hidden',starCountdown=20,lastTouch=null,roulette=null;
  const STAR_VISIBLE_SECONDS=6,STAR_HIDDEN_SECONDS=20;
- let players=[],ball={x:450,y:355,vx:0,vy:0},serveDelay=0,springFlash={x:0,y:0,time:0},fallingDebris=[],arenaDebris=[],stands=[];
+ let players=[],ball={x:450,y:355,vx:0,vy:0},serveDelay=0,serveId=0,ballPath=[];
  let playing=true,ended=false,elapsed=0,clock=0,tickNo=0,result=null,eliminations=[],events=[];
  const emit=(type,data={})=>{if(events.length>=100)events.shift();events.push({type,tick:tickNo,...data});};
- const setStatus=()=>{};
  // El mismo evento cosmético de audio transporta el impacto visual; sin mensajes extra.
  const playBounceSound=(kind,speed,nx,ny,shakeSpeed)=>emit('impact',{kind,speed,nx:Math.round(nx*1000)/1000,ny:Math.round(ny*1000)/1000,shakeSpeed:Math.round(shakeSpeed)});
- const spawnImpactSparks=()=>{};
 const C={x:450,y:355},R=345,COLS=['#68deff','#ff6896','#ffd060','#bd99ff'],NAMES=['P1','P2','P3','P4'];
-const BALL_R=9,STRIKER_R=21,BASE_GOAL=100,GOAL_STEP=30,SPRING_BOOST=1.16,MAX_BALL_SPEED=1100;
+const BALL_R=9,STRIKER_R=21,SPRING_BOOST=1.16,MAX_BALL_SPEED=1100;
 // Volvemos al esquema rectangular de las primeras versiones: un área prohibida
 // centrada frente a cada arco, con profundidad fija y borde sutil de color.
 const RECT_AREA_DEPTH=82;
 const RECT_AREA_WIDTH_FACTOR=.62;
-const RECT_AREA_COLORS=['#68deff','#ff78b6','#f6d65f','#b99bff'];
 const AREA_RADIUS_PADDING=STRIKER_R+0.6;
 const verts=Array.from({length:8},(_,i)=>{let a=-Math.PI*5/8+i*Math.PI/4;return{x:C.x+R*Math.cos(a),y:C.y+R*Math.sin(a)};});
 const walls=Array.from({length:8},(_,i)=>{let a=verts[i],b=verts[(i+1)%8],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};let nx=(C.x-mid.x),ny=(C.y-mid.y),nlen=Math.hypot(nx,ny);return{a,b,len,tx:dx/len,ty:dy/len,mid,nx:nx/nlen,ny:ny/nlen,owner:-1};});
 // La caja en coordenadas locales s (paralela a la pared) y h (hacia el centro)
 // es el ÚNICO origen de verdad para la pintura y el bloqueo de las fichas.
-function getRectAreaForWall(w){
- const half=w.len*RECT_AREA_WIDTH_FACTOR/2;
- const depth=RECT_AREA_DEPTH;
- const local=(s,h)=>({x:w.mid.x+w.tx*s+w.nx*h,y:w.mid.y+w.ty*s+w.ny*h});
- return {
-  half,depth,
-  p1:local(-half,0),p2:local(half,0),
-  p3:local(half,depth),p4:local(-half,depth),
-  color:(w.owner>=0&&players[w.owner]?players[w.owner].color:'#68deff')
- };
-}
-
 function clipHalfPlane(poly,normal,keepPositive){
  const signed=v=>(normal.x*(v.x-C.x)+normal.y*(v.y-C.y))*(keepPositive?1:-1);
  let out=[];
@@ -73,12 +59,11 @@ function assignPlayers(count){
   while(next<=current)next+=2*Math.PI;
   let start=(prev+current)/2,end=(current+next)/2,poly=sectorPolygon((start+end)/2,(end-start)/2);
   let center={x:poly.reduce((sum,v)=>sum+v.x,0)/poly.length,y:poly.reduce((sum,v)=>sum+v.y,0)/poly.length};
-  players.push({id:i,owned:[wallIndex],poly,start,end,x:C.x+(center.x-C.x)*.75,y:C.y+(center.y-C.y)*.75,goals:0,misses:0,alive:true,color:COLS[i],label:NAMES[i],target:{...center}});
+  players.push({id:i,owned:[wallIndex],poly,start,end,x:C.x+(center.x-C.x)*.75,y:C.y+(center.y-C.y)*.75,goals:0,alive:true,color:COLS[i],label:NAMES[i]});
  }
 
 }
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
-function closestOnSegment(p,a,b){let dx=b.x-a.x,dy=b.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy),0,1);return{x:a.x+dx*t,y:a.y+dy*t,t};}
 function insidePoly(p,poly){let sign=0;for(let i=0;i<poly.length;i++){let a=poly[i],b=poly[(i+1)%poly.length],cross=(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);if(Math.abs(cross)<.00001)continue;if(sign===0)sign=Math.sign(cross);else if(sign*Math.sign(cross)<0)return false;}return true;}
 const sectorEdges=new WeakMap();
 function keepInsideSector(point,poly){
@@ -149,7 +134,19 @@ function allowedPosition(p,point){
  }
  return out;
 }
-function resetBall(){let angle=randomInt(0,1000000)/1000000*Math.PI*2,speed=305;ball={x:C.x,y:C.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed};lastTouch=null;serveDelay=1.15;}
+const CONTACT_RADIUS=BALL_R+STRIKER_R;
+function clearOfPaddles(point,margin=0){return players.every(p=>!p.alive||Math.hypot(point.x-p.x,point.y-p.y)>=CONTACT_RADIUS+margin);}
+function serveSpot(angle){
+ if(clearOfPaddles(C,.3))return C;
+ // Only when the exact centre is occupied, find the closest free serve spot.
+ // The ball never starts inside a striker; no new permanent forbidden zone.
+ for(let radius=6;radius<=120;radius+=6)for(let i=0;i<24;i++){
+  const a=angle+i*Math.PI/12,point={x:C.x+Math.cos(a)*radius,y:C.y+Math.sin(a)*radius};
+  if(clearOfPaddles(point,2))return point;
+ }
+ return C;
+}
+function resetBall(){serveId++;ballPath=[];const angle=randomInteger(0,1000000)/1000000*Math.PI*2,speed=305,spot=serveSpot(angle);ball={x:spot.x,y:spot.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed};lastTouch=null;serveDelay=1.15;}
 function wallDistance(point,w){return (point.x-w.mid.x)*w.nx+(point.y-w.mid.y)*w.ny;}
 function goalSafeAt(w,point){
  const p=w.owner>=0?players[w.owner]:null;
@@ -161,13 +158,12 @@ function bounceWall(w){
  const dot=ball.vx*w.nx+ball.vy*w.ny;
  const p=w.owner>=0?players[w.owner]:null;
  const isSpring=!p||!p.alive;
- if(dot<0){playBounceSound('wall',-dot*(isSpring?1.08:1),w.nx,w.ny,-dot*(isSpring?1.12:1));spawnImpactSparks(ball.x-w.nx*BALL_R,ball.y-w.ny*BALL_R,w.nx,w.ny,-dot);}
+ if(dot<0){playBounceSound('wall',-dot*(isSpring?1.08:1),w.nx,w.ny,-dot*(isSpring?1.12:1));}
  if(dot<0){ball.vx-=2*dot*w.nx;ball.vy-=2*dot*w.ny;}
  if(isSpring){
   const speed=Math.min(MAX_BALL_SPEED,Math.hypot(ball.vx,ball.vy)*SPRING_BOOST);
   const magnitude=Math.hypot(ball.vx,ball.vy)||1;
   ball.vx=ball.vx/magnitude*speed;ball.vy=ball.vy/magnitude*speed;
-  springFlash={x:w.mid.x,y:w.mid.y,time:.22};
  }
 }
 function containBall(){
@@ -192,88 +188,87 @@ function containBall(){
  // Si se corrompieran las coordenadas, volver al centro antes de salir
  // visualmente de la pista. No suma ni quita ninguna vida.
  if(!Number.isFinite(ball.x)||!Number.isFinite(ball.y)||!insidePoly(ball,verts)){
-  resetBall();setStatus('Pelota recuperada dentro de la arena.');return true;
+  resetBall();return true;
  }
  return false;
 }
-function advanceBall(dt){
- let remaining=dt;
- for(let collision=0;collision<14&&remaining>1e-7;collision++){
+// Both players and ball advance on the same continuous interval. A collision
+// is resolved at its time of impact, before a later wall/goal/striker contact.
+function advanceBall(dt,motion){
+ let remaining=dt,elapsedInTick=0;
+ const touch=BALL_R+STRIKER_R;
+ for(let collision=0;collision<24&&remaining>1e-7;collision++){
   let first=null;
+  const consider=(t,type,extra)=>{if(t!==null&&t<=remaining+1e-7&&(!first||t<first.t))first={t:Math.max(0,t),type,...extra};};
   for(const w of walls){
    const vn=ball.vx*w.nx+ball.vy*w.ny;
-   if(vn>=-1e-7)continue; // Solo paredes hacia las que avanza.
-   const distance=wallDistance(ball,w);
-   const tWall=Math.max(0,(distance-BALL_R)/-vn);
+   if(vn>=-1e-7)continue;
+   const distance=wallDistance(ball,w),tWall=Math.max(0,(distance-BALL_R)/-vn);
    if(tWall>remaining+1e-7)continue;
-   const atWall={x:ball.x+ball.vx*tWall,y:ball.y+ball.vy*tWall};
    const tGoal=Math.max(0,distance/-vn);
-   const atGoal={x:ball.x+ball.vx*tGoal,y:ball.y+ball.vy*tGoal};
-   const open=goalSafeAt(w,atWall)&&goalSafeAt(w,atGoal)&&distance>=-0.1;
-   // El centro de la pelota debe cruzar el plano de un arco para contar gol.
-   // El hueco se reduce por el radio de la pelota: los postes son sólidos.
-   if(open){
-    if(tGoal>remaining+1e-7)continue;
-    if(!first||tGoal<first.t)first={t:Math.max(0,tGoal),type:'goal',wall:w};
-   }else if(!first||tWall<first.t){
-    first={t:tWall,type:'bounce',wall:w};
+   const open=distance>=-.1&&goalSafeAt(w,{x:ball.x+ball.vx*tWall,y:ball.y+ball.vy*tWall})&&goalSafeAt(w,{x:ball.x+ball.vx*tGoal,y:ball.y+ball.vy*tGoal});
+   consider(open?tGoal:tWall,open?'goal':'wall',{wall:w});
+  }
+  for(const m of motion){
+   if(!m.p.alive)continue;
+   const x=m.x+m.vx*elapsedInTick,y=m.y+m.vy*elapsedInTick;
+   consider(sweptCircleTime(ball.x-x,ball.y-y,ball.vx-m.vx,ball.vy-m.vy,touch,remaining),'paddle',{m});
+  }
+  if(star)consider(sweptCircleTime(ball.x-star.x,ball.y-star.y,ball.vx,ball.vy,BALL_R+star.radius,remaining),'star',{});
+  const t=first?first.t:remaining;
+  ball.x+=ball.vx*t;ball.y+=ball.vy*t;remaining-=t;elapsedInTick+=t;
+  if(!first)break;
+  if(first.type==='goal'){scoreGoal(first.wall.owner);return true;}
+  if(first.type==='star'){star=null;if(lastTouch!==null&&players[lastTouch]?.alive){for(const m of motion){m.p.x=m.x+m.vx*elapsedInTick;m.p.y=m.y+m.vy*elapsedInTick;}openRoulette(lastTouch);remaining=0;break;}continue;}
+  if(first.type==='wall'){
+   const w=first.wall,d=wallDistance(ball,w);ball.x+=w.nx*(BALL_R+.2-d);ball.y+=w.ny*(BALL_R+.2-d);bounceWall(w);
+  }else{
+   const m=first.m,x=m.x+m.vx*elapsedInTick,y=m.y+m.vy*elapsedInTick;
+   const dx=ball.x-x,dy=ball.y-y,d=Math.hypot(dx,dy);
+   const nx=d>.0001?dx/d:1,ny=d>.0001?dy/d:0;
+   ball.x=x+nx*(touch+.15);ball.y=y+ny*(touch+.15);
+   const relative=(ball.vx-m.vx)*nx+(ball.vy-m.vy)*ny;
+   if(relative<0){
+    playBounceSound('paddle',Math.max(180,-relative),nx,ny,-relative*1.12);
+    // Reflect in the paddle frame, keeping a separating normal velocity even
+    // when a moving paddle catches the ball from behind.
+    let vx=ball.vx-2*relative*nx+nx*75,vy=ball.vy-2*relative*ny+ny*75;
+    const speed=clamp(Math.hypot(ball.vx,ball.vy)*1.025,310,590);
+    const mag=Math.hypot(vx,vy)||1;vx=vx/mag*speed;vy=vy/mag*speed;
+    const normal=vx*nx+vy*ny,minimum=Math.max(80,m.vx*nx+m.vy*ny+35);
+    if(normal<minimum){vx+=(minimum-normal)*nx;vy+=(minimum-normal)*ny;}
+    const capped=Math.hypot(vx,vy);if(capped>MAX_BALL_SPEED){vx*=MAX_BALL_SPEED/capped;vy*=MAX_BALL_SPEED/capped;}
+    ball.vx=vx;ball.vy=vy;lastTouch=m.p.id;
    }
   }
-  if(!first){
-   ball.x+=ball.vx*remaining;ball.y+=ball.vy*remaining;
-   remaining=0;break;
-  }
-  ball.x+=ball.vx*first.t;ball.y+=ball.vy*first.t;
-  remaining=Math.max(0,remaining-first.t);
-  if(first.type==='goal'){
-   scoreGoal(first.wall.owner);
-   return true;
-  }
-  // Reubicar la esfera en el interior antes de cambiar su trayectoria.
-  const d=wallDistance(ball,first.wall);
-  ball.x+=first.wall.nx*(BALL_R+.2-d);
-  ball.y+=first.wall.ny*(BALL_R+.2-d);
-  bounceWall(first.wall);
+  ballPath.push([elapsedInTick/dt,ball.x,ball.y]);
  }
- return containBall();
+ if(remaining>1e-7)return false;
+ if(containBall())return true;
+ return clearOfPaddles(ball,-.03);
 }
 function physics(dt){
-
- if(springFlash.time>0)springFlash.time-=dt;
  if(!playing)return;
+ const motion=players.map(p=>({p,x:p.x,y:p.y,vx:0,vy:0}));
  movePlayers(dt);
- if(serveDelay>0){serveDelay-=dt;return;}
+ for(const m of motion){m.vx=(m.p.x-m.x)/dt;m.vy=(m.p.y-m.y)/dt;}
+ if(serveDelay>0){serveDelay=Math.max(0,serveDelay-dt);return;}
  if(powerUps)updateStarCycle(dt);
- // Pasos cortos para choques entre pelota y fichas, con barrido continuo
- // independiente para paredes. Cubrimos hasta la velocidad máxima (1100 px/s).
- const steps=Math.max(1,Math.ceil(dt/Math.min(.006,BALL_R*.46/MAX_BALL_SPEED)));
- const sub=dt/steps;
- for(let j=0;j<steps;j++){
-  if(advanceBall(sub))break;
-  for(const p of players){
-   if(!p.alive)continue;
-   let dx=ball.x-p.x,dy=ball.y-p.y,d=Math.hypot(dx,dy),touch=BALL_R+STRIKER_R;
-   if(d<touch){
-    let nx=d<.001?1:dx/d,ny=d<.001?0:dy/d;
-    ball.x=p.x+nx*(touch+.5);ball.y=p.y+ny*(touch+.5);
-    let dot=ball.vx*nx+ball.vy*ny;
-    if(dot<80){
-     // El impacto de una ficha también hace oscilar la plataforma según su potencia.
-     playBounceSound('paddle',Math.max(180,-dot),nx,ny,Math.max(0,-dot*1.12));
-     let speed=Math.min(590,Math.max(310,Math.hypot(ball.vx,ball.vy)*1.025));
-     let vx=ball.vx-2*Math.min(0,dot)*nx,vy=ball.vy-2*Math.min(0,dot)*ny;
-     vx+=nx*75;vy+=ny*75;
-     let mag=Math.hypot(vx,vy)||1;
-     ball.vx=vx/mag*speed;ball.vy=vy/mag*speed;lastTouch=p.id;
-    }
-   }
-  }
-  if(containBall())break;
-  if(star&&Math.hypot(ball.x-star.x,ball.y-star.y)<BALL_R+star.radius){
-   star=null;
-   if(lastTouch!==null&&players[lastTouch]?.alive){openRoulette(lastTouch);break;}
-  }
- }
+ const before={...ball},touchBefore=lastTouch,starBefore=star,playingBefore=playing,rouletteBefore=roulette,eventCount=events.length;
+ if(advanceBall(dt,motion))return;
+ // When simultaneous contacts leave no space (e.g. against a solid wall),
+ // reject the conflicting striker movements for this tick and retry the ball
+ // with stationary strikers. Never advance through a striker or award a goal
+ // from an unresolved solver state.
+ const rollback=()=>{ball={...before};lastTouch=touchBefore;star=starBefore;playing=playingBefore;roulette=rouletteBefore;ballPath=[];events.length=eventCount;for(const m of motion){m.p.x=m.x;m.p.y=m.y;m.vx=m.vy=0;}};
+ rollback();if(advanceBall(dt,motion))return;
+ rollback();
+ // An exceptional closed pocket: hold the last valid position and choose a
+ // separating direction for the next tick, rather than jumping through a disc.
+ const speed=Math.max(305,Math.hypot(ball.vx,ball.vy)),angle=Math.atan2(ball.vy,ball.vx);
+ let best=-Infinity,bestAngle=angle;
+ for(let i=0;i<16;i++){const a=angle+i*Math.PI/8,q={x:ball.x+Math.cos(a)*2,y:ball.y+Math.sin(a)*2};let clearance=Math.min(...walls.map(w=>wallDistance(q,w)-BALL_R));for(const p of players)if(p.alive)clearance=Math.min(clearance,Math.hypot(q.x-p.x,q.y-p.y)-CONTACT_RADIUS);if(clearance>best){best=clearance;bestAngle=a;}}
+ ball.vx=Math.cos(bestAngle)*speed;ball.vy=Math.sin(bestAngle)*speed;
 }
 function startStarCycle(){
  starPhase='visible';
@@ -287,7 +282,7 @@ function updateStarCycle(dt){
   star=null;
   starPhase='hidden';
   starCountdown+=STAR_HIDDEN_SECONDS;
-  setStatus('★ La estrella desapareció. Próxima aparición dentro de 20 segundos de juego.');
+  
  }else{
   starPhase='visible';
   starCountdown+=STAR_VISIBLE_SECONDS;
@@ -298,7 +293,7 @@ function spawnStar(){
  for(let attempt=0;attempt<100;attempt++){
   const pt={x:C.x+(Math.random()-.5)*430,y:C.y+(Math.random()-.5)*430};
   if(!insidePoly(pt,verts)||Math.hypot(pt.x-ball.x,pt.y-ball.y)<70||players.some(p=>p.alive&&Math.hypot(pt.x-p.x,pt.y-p.y)<60))continue;
-  star={...pt,radius:20};setStatus('★ ¡Apareció una estrella! Golpeá la pelota hacia ella para activar la ruleta.');return;
+  star={...pt,radius:20};return;
  }
 }
  function finish(){
@@ -309,23 +304,37 @@ function spawnStar(){
   result=scoreMatch(ids,groups).map(r=>{const p=players.find(x=>x.identity===r.id);return {...r,goals:p.goals,correct:trivia?p.correct:null,abandoned:p.abandoned};});
   emit('finished');
  }
- function checkFinish(){if(mode!=='timed'){const active=players.filter(p=>p.alive);if(active.length===0||(active.length===1&&active[0].connected))finish();}else{const active=players.filter(p=>p.alive);if(active.length===0||(active.length===1&&active[0].connected))finish();}}
+ function checkFinish(){const active=players.filter(p=>p.alive);if(active.length===0||(active.length===1&&active[0].connected))finish();}
  function eliminate(batch,abandoned=false){const affected=batch.filter(p=>p.alive);if(!affected.length)return;for(const p of affected){p.alive=false;p.abandoned=abandoned;if(abandoned)p.abandonedAt=clock;p.input=null;}eliminations.push(affected.map(p=>p.identity));if(roulette&&affected.some(p=>p.id===roulette.owner)){roulette=null;playing=true;}checkFinish();}
  function scoreGoal(owner){const p=players[owner];if(!p?.alive)return;p.goals++;if(mode!=='timed'){p.remainingLives--;if(p.remainingLives<=0)eliminate([p]);}emit('goal',{id:p.identity});if(!ended)resetBall();}
- function movePlayers(dt){for(const p of players){if(!p.alive||!p.connected||!p.input)continue;const i=p.input;let target,speed;if(i.kind==='direction'){speed=375;const length=Math.max(1,Math.hypot(i.x,i.y));target={x:p.x+i.x/length*speed*dt,y:p.y+i.y/length*speed*dt};}else{speed=660;target=i;}target=allowedPosition(p,target);const dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);if(d>0.001){const step=Math.min(d,speed*dt);const next=allowedPosition(p,{x:p.x+dx/d*step,y:p.y+dy/d*step});p.x=next.x;p.y=next.y;}}}
+ function movePlayers(dt){for(const p of players){if(!p.alive||!p.connected||!p.input)continue;const i=p.input;let target,speed;if(i.kind==='direction'){speed=375;const length=Math.max(1,Math.hypot(i.x,i.y));target={x:p.x+i.x/length*speed*dt,y:p.y+i.y/length*speed*dt};}else{speed=660;target=i;}target=allowedPosition(p,target);const dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);if(d>0.001){const step=Math.min(d,speed*dt);const next=allowedPosition(p,{x:p.x+dx/d*step,y:p.y+dy/d*step});if(Math.hypot(next.x-p.x,next.y-p.y)<=speed*dt+.01){
+ // During the serve countdown the stationary ball is an obstacle too.
+ // Stop at its edge instead of letting a striker occupy the launch point.
+ if(serveDelay>0){const vx=(next.x-p.x)/dt,vy=(next.y-p.y)/dt,t=sweptCircleTime(p.x-ball.x,p.y-ball.y,vx,vy,CONTACT_RADIUS+.15,dt);if(t!==null){const f=Math.max(0,t-.0001);p.x+=vx*f;p.y+=vy*f;continue;}}
+ p.x=next.x;p.y=next.y;}}}}
  function openRoulette(owner){if(!powerUps||!players[owner]?.alive)return;playing=false;roulette={owner,deadline:clock+8};emit('roulette',{owner:players[owner].identity});}
- function choosePowerUp(identity,target){if(!roulette||players[roulette.owner].identity!==identity)throw Error('Ruleta no autorizada');const p=players.find(x=>x.identity===target&&x.alive);if(!p)throw Error('Objetivo inválido');const values=[1,-1,2,-2,3,-3,4,-4,5,-5];const delta=values[randomInt(values.length)];roulette=null;playing=true;p.remainingLives=clamp(p.remainingLives+delta,0,lives);emit('powerup',{target,delta,remainingLives:p.remainingLives});if(p.remainingLives===0)eliminate([p]);if(!ended)resetBall();return delta;}
+ function choosePowerUp(identity,target){if(!roulette||players[roulette.owner].identity!==identity)throw Error('Ruleta no autorizada');const p=players.find(x=>x.identity===target&&x.alive);if(!p)throw Error('Objetivo inválido');const values=[1,-1,2,-2,3,-3,4,-4,5,-5];const delta=values[randomInteger(values.length)];roulette=null;playing=true;p.remainingLives=clamp(p.remainingLives+delta,0,lives);emit('powerup',{target,delta,remainingLives:p.remainingLives});if(p.remainingLives===0)eliminate([p]);if(!ended)resetBall();return delta;}
  function input(identity,data){const p=players.find(x=>x.identity===identity);if(ended||!p?.alive||!p.connected||!data||!['direction','target'].includes(data.kind)||!Number.isSafeInteger(data.seq)||data.seq<=p.lastSeq||!Number.isFinite(data.x)||!Number.isFinite(data.y))return false;const max=data.kind==='direction'?1:2000;if(Math.abs(data.x)>max||Math.abs(data.y)>max)return false;p.lastSeq=data.seq;p.input={kind:data.kind,x:data.x,y:data.y};return true;}
  function clearInput(identity){const p=players.find(x=>x.identity===identity);if(p)p.input=null;}
  function setConnected(identity,connected){const p=players.find(x=>x.identity===identity);if(!p||!p.alive||ended)return false;p.connected=Boolean(connected);p.input=null;if(connected)p.lastSeq=-1;return true;}
  function abandon(identity){const p=players.find(x=>x.identity===identity);if(!p||!p.alive||ended)return false;eliminate([p],true);return true;}
- function step(){if(ended)return;const dt=1/60;tickNo++;clock=tickNo/60;const expired=[];for(const p of players){if(p.alive&&!p.connected){p.disconnectTicks++;if(p.disconnectTicks>=3600)expired.push(p);}}if(expired.length)eliminate(expired,true);if(ended)return;if(roulette&&clock>=roulette.deadline){const p=players[roulette.owner];if(p?.alive)choosePowerUp(p.identity,p.identity);}if(ended)return;if(playing){elapsed+=dt;physics(dt);}if(mode==='timed'&&elapsed+1e-7>=durationSeconds)finish();}
- function snapshot(){return structuredClone({mode,elapsed,clock,tickNo,ended,playing,ball,serveDelay,players:players.map(({input,lastSeq,...p})=>p),walls,stands,fallingDebris,arenaDebris,star,roulette,result});}
+ function step(){if(ended)return;ballPath=[];const dt=1/60;tickNo++;clock=tickNo/60;const expired=[];for(const p of players){if(p.alive&&!p.connected){p.disconnectTicks++;if(p.disconnectTicks>=3600)expired.push(p);}}if(expired.length)eliminate(expired,true);if(ended)return;if(roulette&&clock>=roulette.deadline){const p=players[roulette.owner];if(p?.alive)choosePowerUp(p.identity,p.identity);}if(ended)return;if(playing){elapsed+=dt;physics(dt);}if(mode==='timed'&&elapsed+1e-7>=durationSeconds)finish();}
+ function snapshot(){return structuredClone({mode,elapsed,clock,tickNo,ended,playing,ball,serveDelay,serveId,players:players.map(({input,lastSeq,...p})=>p),walls,stands:[],fallingDebris:[],arenaDebris:[],star,roulette,result});}
  // Estado visual autocontenido: evita clonar datos físicos internos y enviar
  // geometría fija de paredes o trayectorias privadas de escombros en cada paquete.
+ // Small, geometry-free frame; two consecutive 60 Hz frames per 30 Hz packet.
+ function motionFrame(){
+  const n=v=>Math.round(v*100)/100;
+  return {t:tickNo,e:n(elapsed),s:serveId,d:n(serveDelay),a:playing?1:0,z:ended?1:0,
+   b:[n(ball.x),n(ball.y),n(ball.vx),n(ball.vy)],
+   p:players.map(p=>[n(p.x),n(p.y),p.alive?1:0,p.connected?1:0,p.goals,p.remainingLives,p.abandoned?1:0]),
+   k:ballPath.map(([t,x,y])=>[Math.round(t*10000)/10000,n(x),n(y)]),
+   star:star?[n(star.x),n(star.y),star.radius]:null,r:roulette?{...roulette}:null,
+   ...(ended?{result}:{} )};
+ }
  function networkSnapshot(){
   const n=v=>Math.round(v*100)/100;
-  return {mode,elapsed:n(elapsed),clock:n(clock),tickNo,ended,playing,serveDelay:n(serveDelay),
+  return {mode,elapsed:n(elapsed),clock:n(clock),tickNo,ended,playing,serveDelay:n(serveDelay),serveId,
    ball:{x:n(ball.x),y:n(ball.y),vx:n(ball.vx),vy:n(ball.vy)},
    players:players.map(p=>({id:p.id,identity:p.identity,label:p.label,color:p.color,owned:p.owned.slice(),poly:p.poly.map(v=>({...v})),start:p.start,end:p.end,x:n(p.x),y:n(p.y),goals:p.goals,goalWidth:p.goalWidth,remainingLives:p.remainingLives,alive:p.alive,connected:p.connected,abandoned:p.abandoned,correct:p.correct})),
    walls:walls.map(w=>({owner:w.owner})),stands:[],fallingDebris:[],arenaDebris:[],
@@ -334,7 +343,8 @@ function spawnStar(){
 
  assignPlayers(participants.length);
  for(const [i,p] of players.entries()){const entry=participants[i];p.identity=entry.id;p.label=String(entry.name??NAMES[i]).slice(0,60);p.correct=trivia?Number(entry.correct??0):0;p.goalWidth=goalSize(trivia?Number(entry.errors??0):0,goalConfig);if(p.goalWidth>walls[p.owned[0]].len-2*BALL_R)throw Error('Arco excede geometría');p.remainingLives=lives;p.connected=true;p.disconnectTicks=Math.min(3599,Math.max(0,Math.floor(Number(entry.disconnectTicks??0))));p.abandoned=false;p.input=null;p.lastSeq=-1;}
+ for(const p of players){const position=allowedPosition(p,p);p.x=position.x;p.y=position.y;}
  resetBall();if(powerUps)startStarCycle();
- return {step,input,clearInput,setConnected,abandon,choosePowerUp,snapshot,networkSnapshot,drainEvents:()=>events.splice(0)};
+ return {step,input,clearInput,setConnected,abandon,choosePowerUp,snapshot,networkSnapshot,motionFrame,drainEvents:()=>events.splice(0)};
 }
 module.exports={createArena};
