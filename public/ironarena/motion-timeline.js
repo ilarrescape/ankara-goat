@@ -23,6 +23,7 @@
    clear(){frames=[];arrival=0;cursor=null;},
    push(batch,now){let accepted=false;for(const f of batch){if(!Number.isSafeInteger(f.t)||!Array.isArray(f.b)||!Array.isArray(f.p))continue;if(frames.length&&f.t<=frames.at(-1).t){if(f.t===frames.at(-1).t&&f.z)frames[frames.length-1]=f;continue;}frames.push(f);accepted=true;}if(accepted){arrival=now;if(frames.length>maxFrames)frames.splice(0,frames.length-maxFrames);}},
    latest(){return frames.at(-1);},
+   age(now){return frames.length?Math.max(0,now-arrival):Infinity;},
    sample(now){if(!frames.length)return null;const newest=frames.at(-1),first=frames[0];const target=Math.max(first.t,Math.min(newest.t,newest.t-delayTicks+Math.max(0,now-arrival)*.06));cursor=Math.max(cursor??target,target);while(frames.length>2&&frames[1].t<=cursor)frames.shift();const a=frames[0],b=frames[1];if(!b||cursor>=b.t)return b||a;return interpolate(a,b,(cursor-a.t)/(b.t-a.t));}
   };
  }

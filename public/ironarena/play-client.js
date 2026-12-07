@@ -32,20 +32,23 @@ let players=[],ball={x:C.x,y:C.y,vx:0,vy:0},playing=false,star=null,serveDelay=0
 // Audio: soundtrack provisto por el usuario + efectos arcade generados con Web Audio.
 const musicElement=$('bg-music');
 const audioState={context:null,sfxMaster:0.65,musicVolume:0.26,enabled:true,last:{wall:-Infinity,paddle:-Infinity,edge:-Infinity}};
-// Varias voces para que los rebotes sucesivos no corten el efecto MP3.
-const metalVoices=Array.from({length:4},()=>{const a=new Audio('assets/audio/metal.mp3');a.preload='metadata';return a;});
-let metalVoiceIndex=0;
+// Decode the MP3 once. BufferSource nodes can be started repeatedly after a
+// single user gesture; no separate autoplay permissions for four HTML audio voices.
+let metalBuffer=null,metalLoading=null;
+function loadMetal(ac){
+ if(!metalLoading)metalLoading=fetch('/ironarena/assets/audio/metal.mp3').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>ac.decodeAudioData(b)).then(b=>{metalBuffer=b;return b;}).catch(()=>{metalLoading=null;return null;});
+ return metalLoading;
+}
 function playMetalImpact(kind,speed){
- if(audioState.sfxMaster<=0)return;
- const now=performance.now()/1000;
- const cooldown=kind==='edge'?.115:.055;
- if(now-(audioState.last[kind]??-Infinity)<cooldown)return;
+ const ac=audioState.context;
+ if(!ac||ac.state!=='running'||!metalBuffer||audioState.sfxMaster<=0)return false;
+ const now=ac.currentTime;
+ if(now-(audioState.last[kind]??-Infinity)<.045)return true;
  audioState.last[kind]=now;
- const voice=metalVoices[metalVoiceIndex++%metalVoices.length];
- voice.pause();voice.currentTime=0;
- voice.volume=Math.min(1,audioState.sfxMaster*(0.32+0.57*clamp(speed/850,0,1)));
- voice.playbackRate=0.94+0.12*Math.random();
- voice.play().catch(()=>{});
+ const voice=ac.createBufferSource(),gain=ac.createGain();voice.buffer=metalBuffer;
+ gain.gain.value=Math.min(1,audioState.sfxMaster*(.45+.55*clamp(speed/850,0,1)));
+ voice.playbackRate.value=.94+.12*Math.random();voice.connect(gain);gain.connect(ac.destination);
+ voice.onended=()=>{voice.disconnect();gain.disconnect();};voice.start();return true;
 }
 function refreshMusicUi(){
  const btn=$('music-toggle');
@@ -57,18 +60,18 @@ function ensureAudioContext(){
  const Constructor=window.AudioContext||window.webkitAudioContext;
  if(!Constructor)return null;
  if(!audioState.context){try{audioState.context=new Constructor();}catch(e){return null;}}
- if(audioState.context.state==='suspended') audioState.context.resume().catch(()=>{});
+ if(audioState.context.state!=='running')audioState.context.resume().catch(()=>{});
+ if(!metalBuffer)loadMetal(audioState.context);
  return audioState.context;
 }
 function startGameAudio(){
- ensureAudioContext();
- if(audioState.enabled){
-  musicElement.volume=audioState.musicVolume;
-  if(musicElement.paused) musicElement.play().then(()=>{$('audio-info').textContent='Música en bucle y sonidos de rebote activos.';}).catch(()=>{$('audio-info').textContent='Para activar la música, tocá el botón MÚSICA ON.';});
- }
+ const ac=ensureAudioContext();
+ if(ac){const ready=ac.state==='running'?Promise.resolve():ac.resume();ready.then(()=>{if(ac.state==='running'){$('activate-audio').textContent='Audio activo';$('audio-info').textContent='Efectos de metal activos; música y rebotes tienen volumen independiente.';}}).catch(()=>{$('audio-info').textContent='Tocá Activar audio para permitir los sonidos.';});}
+ if(audioState.enabled){musicElement.volume=audioState.musicVolume;if(musicElement.paused)musicElement.play().catch(()=>{});}
 }
 function playBounceSound(kind,impactSpeed){
- if(kind==='wall'||kind==='edge'){playMetalImpact(kind,impactSpeed);return;}
+ if((kind==='wall'||kind==='edge'||kind==='paddle')&&playMetalImpact(kind,impactSpeed))return;
+ // Synthesized metallic fallback while the MP3 loads or if decoding fails.
  const ac=audioState.context;
  if(!ac||ac.state!=='running'||audioState.sfxMaster<=0)return;
  const now=ac.currentTime;
@@ -91,7 +94,7 @@ function playBounceSound(kind,impactSpeed){
  osc.type=paddle?'square':'triangle';
  osc.frequency.setValueAtTime(pitch*(paddle?1.85:1.43),now);
  osc.frequency.exponentialRampToValueAtTime(Math.max(50,pitch*.72),now+duration*.83);
- osc.connect(gain);osc.start(now);osc.stop(now+duration+.015);
+ osc.connect(gain);osc.onended=()=>{osc.disconnect();gain.disconnect();};osc.start(now);osc.stop(now+duration+.015);
  // Segundo armónico corto: un 'clac' metálico de flipper, más suave en restos.
  {
   const metallic=ac.createOscillator(),g=ac.createGain();
@@ -99,7 +102,7 @@ function playBounceSound(kind,impactSpeed){
   metallic.frequency.exponentialRampToValueAtTime(pitch*1.4,now+0.07);
   g.gain.setValueAtTime(amp*.36,now);
   g.gain.exponentialRampToValueAtTime(.0001,now+.075);
-  metallic.connect(g);g.connect(ac.destination);metallic.start(now);metallic.stop(now+.085);
+  metallic.connect(g);g.connect(ac.destination);metallic.onended=()=>{metallic.disconnect();g.disconnect();};metallic.start(now);metallic.stop(now+.085);
  }
 }
 $('music-toggle').addEventListener('click',()=>{
@@ -213,9 +216,9 @@ loadCameraPreference();
 const SHAKE={energy:0,age:0,dirX:0,dirY:0,offsetX:0,offsetY:0,tiltX:0,tiltY:0};
 const REDUCED_MOTION=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 function triggerPlatformShake(impactSpeed,nx,ny){
- const power=clamp((impactSpeed-65)/910,0,1);
- if(power<.035)return;
- const amplitude=Math.pow(power,.82)*(REDUCED_MOTION?.23:1);
+ if(!Number.isFinite(impactSpeed)||impactSpeed<=0)return;
+ const power=clamp(impactSpeed/850,0,1);
+ const amplitude=(.19+.81*Math.pow(power,.78))*(REDUCED_MOTION?.23:1);
  SHAKE.energy=clamp(Math.max(SHAKE.energy*.7,amplitude)*1.02,0,1);
  const mag=Math.hypot(nx,ny)||1;
  SHAKE.dirX=nx/mag;SHAKE.dirY=ny/mag;
@@ -227,8 +230,8 @@ function updatePlatformShake(dt){
  SHAKE.energy*=Math.exp(-4.1*dt);
  const oscillation=Math.sin(SHAKE.age*29)*SHAKE.energy;
  const sideOscillation=Math.sin(SHAKE.age*35)*SHAKE.energy;
- SHAKE.offsetX=SHAKE.dirX*10*oscillation+SHAKE.dirY*2*sideOscillation;
- SHAKE.offsetY=SHAKE.dirY*7*oscillation-SHAKE.dirX*1.6*sideOscillation;
+ SHAKE.offsetX=SHAKE.dirX*15*oscillation+SHAKE.dirY*3*sideOscillation;
+ SHAKE.offsetY=SHAKE.dirY*11*oscillation-SHAKE.dirX*2.4*sideOscillation;
  SHAKE.tiltX=SHAKE.dirX*.075*oscillation;
  SHAKE.tiltY=SHAKE.dirY*.075*oscillation;
 }
@@ -408,7 +411,7 @@ function drawSceneObjects(){
  const now=performance.now();
  if(star){const v=proj(star.x,star.y,43+Math.sin(now/220)*7);ctx.save();ctx.translate(v.x,v.y);ctx.rotate(now/720);ctx.shadowColor='#ffdb64';ctx.shadowBlur=lowFx()?0:14;ctx.fillStyle='#ffe17a';ctx.strokeStyle='#fff4cf';ctx.lineWidth=2;ctx.beginPath();for(let j=0;j<10;j++){let a=j*Math.PI/5-Math.PI/2,rr=j%2?9:23;j?ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):ctx.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);}ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();circle3(star.x,star.y,20,1,'#ffc85122',null,1,0);}
  // Ordenar por profundidad permite dibujar bien los drones entre sí.
- for(const p of [...players].filter(p=>p.alive).sort((a,b)=>proj(a.x,a.y).y-proj(b.x,b.y).y)){
+ for(const p of players.map(p=>localVisual?.identity===p.identity?localVisual:p).filter(p=>p.alive).sort((a,b)=>proj(a.x,a.y).y-proj(b.x,b.y).y)){
   circle3(p.x+5,p.y+7,STRIKER_R+4,2,'#00000055',null,1,0);
   drawPaddle(p);
   const q=proj(p.x,p.y,32);ctx.save();ctx.font='900 15px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e9fbff';ctx.shadowColor=p.color;ctx.shadowBlur=0;const im=crestImage(p.crestUrl);if(im?.complete&&im.naturalWidth){ctx.save();ctx.beginPath();ctx.arc(q.x,q.y,13,0,Math.PI*2);ctx.clip();ctx.drawImage(im,q.x-13,q.y-13,26,26);ctx.restore();}else ctx.fillText(p.crest||String(p.id+1),q.x,q.y);ctx.restore();
@@ -484,7 +487,8 @@ function draw(){
  ctx.save();try{ctx.transform(...transform);ctx.drawImage(staticCanvas,0,0,900,710);drawSceneObjects();}finally{ctx.restore();}
 }
 let netRtt=80,rttMeasured=false,lastInputSignature='',lastSent=0,frameCount=0;
-const timeline=ArenaMotion.createTimeline({delayTicks:5});
+const timeline=ArenaMotion.createTimeline({delayTicks:3});
+const predictor=ArenaMovement.createLocalPredictor();let localVisual=null;
 let lastVisualTick=-1,lastServeId=null,frameGeometry=null,pendingEffects=[];
 function currentInput(){
  const dx=Number(Boolean(keys.arrowright||keys.d))-Number(Boolean(keys.arrowleft||keys.a)),dy=Number(Boolean(keys.arrowdown||keys.s))-Number(Boolean(keys.arrowup||keys.w));
@@ -495,8 +499,12 @@ function sendInput(){
  const newest=timeline.latest(),index=players.findIndex(p=>p.identity===onlineMe);
  if(!matchReady||!onlineSocket.connected||document.hidden||index<0||!newest?.p[index]?.[2]||!newest.p[index][3]||newest.z)return;
  const i=newest.a?currentInput():{kind:'direction',x:0,y:0};const now=performance.now(),signature=i.kind+':'+i.x.toFixed(2)+':'+i.y.toFixed(2);
- if(signature===lastInputSignature&&now-lastSent<(i.kind==='target'||i.x||i.y?32:150))return;
- lastSent=now;lastInputSignature=signature;onlineSocket.volatile.emit('input',{...i,seq:++onlineSeq});
+ const changed=signature!==lastInputSignature,neutral=i.kind==='direction'&&!i.x&&!i.y;
+ if(!changed&&now-lastSent<(neutral?100:45))return;
+ if(now-lastSent<16&&!(changed&&neutral))return;
+ lastSent=now;lastInputSignature=signature;
+ // A changed control is promptly sent; heartbeats remain disposable.
+ (changed?onlineSocket:onlineSocket.volatile).emit('input',{...i,seq:++onlineSeq});
 }
 let rafId=0;
 function scheduleFrame(){if(!document.hidden&&!rafId)rafId=requestAnimationFrame(loop);}
@@ -513,7 +521,9 @@ function loop(t){
   if(frame.s!==lastServeId){lastServeId=frame.s;ballTrail=[];}
   const previousTick=lastVisualTick;lastVisualTick=frame.t;
   updateFromFrame(frame);
-  while(pendingEffects.length&&pendingEffects[0].tick<=frame.t){const e=pendingEffects.shift();if(frame.t-e.tick<12){if(e.type==='impact'){if(Number.isFinite(e.nx)&&Number.isFinite(e.ny)&&Number.isFinite(e.shakeSpeed))triggerPlatformShake(e.shakeSpeed,e.nx,e.ny);if(focused){playBounceSound(e.kind,e.speed);if(!lowFx())spawnImpactSparks(ball.x,ball.y,e.nx,e.ny,e.speed,e.kind==='paddle');}}else if(e.type==='powerup')setStatus('Ruleta: '+(players.find(p=>p.identity===e.target)?.label||'Jugador')+' '+(e.delta>0?'+':'')+e.delta+' vidas');}}
+  const own=players.findIndex(p=>p.identity===onlineMe),latest=timeline.latest();
+  localVisual=own<0?null:predictor.sample({player:players[own],latest:latest.p[own],input:currentInput(),dt,walls,ball,ageMs:timeline.age(t),rttMs:netRtt,active:matchReady&&onlineSocket.connected&&focused&&Boolean(latest.a)&&!latest.z&&Boolean(frame.a)&&!frame.z});
+  while(pendingEffects.length&&pendingEffects[0].tick<=frame.t){const e=pendingEffects.shift();if(frame.t-e.tick<18){if(e.type==='impact'){if(Number.isFinite(e.nx)&&Number.isFinite(e.ny)&&Number.isFinite(e.shakeSpeed))triggerPlatformShake(e.shakeSpeed,e.nx,e.ny);playBounceSound(e.kind,e.speed);if(focused&&!lowFx())spawnImpactSparks(ball.x,ball.y,e.nx,e.ny,e.speed,e.kind==='paddle');}else if(e.type==='powerup')setStatus('Ruleta: '+(players.find(p=>p.identity===e.target)?.label||'Jugador')+' '+(e.delta>0?'+':'')+e.delta+' vidas');}}
   if(frame.t!==previousTick&&playing&&serveDelay<=0){if(frameCount++%2===0){updateBallTrail(dt);if(lowFx()&&ballTrail.length>8)ballTrail.splice(0,ballTrail.length-8);}}else if(!playing||serveDelay>0)fadeBallTrail();
   updatePlatformShake(dt);draw();
  }
@@ -530,16 +540,16 @@ function screenPos(e){
 }
 function cursorInCanvas(pos){return pos.x>=0&&pos.y>=0&&pos.x<=900&&pos.y<=710;}
 function aimPlayer(pos){
- if(!cursorInCanvas(pos)){mouse.active=false;return;}
+ if(!cursorInCanvas(pos)){mouse.active=false;sendInput();return;}
  const dest=unproject(pos.x,pos.y);
- mouse.x=dest.x;mouse.y=dest.y;mouse.active=true;
+ mouse.x=dest.x;mouse.y=dest.y;mouse.active=true;sendInput();
 }
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerenter',e=>{
  if(e.pointerType==='mouse')aimPlayer(screenPos(e));
 });
 canvas.addEventListener('pointerleave',e=>{
- if(e.pointerType==='mouse'&&!activeTouches.size)mouse.active=false;
+ if(e.pointerType==='mouse'&&!activeTouches.size){mouse.active=false;sendInput();}
 });
 canvas.addEventListener('pointerdown',e=>{
  // Ningún gesto sobre el campo gira, inclina, acerca o desplaza la cámara.
@@ -568,7 +578,7 @@ function endPointer(e){
   if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
   // Un toque corto ordena ir al destino; al arrastrar, actualiza el destino.
   // Conservamos la última posición para que una pulsación breve también mueva la ficha.
-  if(e.type==='pointercancel')mouse.active=false;
+  if(e.type==='pointercancel'){mouse.active=false;sendInput();}
  }
 }
 canvas.addEventListener('pointerup',endPointer);
@@ -606,7 +616,7 @@ for(const id of ['cam-preset-top','cam-preset-iso','cam-preset-low']) $(id).oncl
 $('cam-reset').onclick=restoreCam;
 window.addEventListener('blur',stopCameraPress);
 camReadout();
-window.addEventListener('keydown',e=>{if(e.target.closest?.('input,select,textarea'))return;let k=e.key.toLowerCase();if(k===' '&&e.target.closest?.('button'))return;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k))mouse.active=false;keys[k]=true;});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+window.addEventListener('keydown',e=>{if(e.target.closest?.('input,select,textarea'))return;let k=e.key.toLowerCase();if(k===' '&&e.target.closest?.('button'))return;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k))mouse.active=false;keys[k]=true;sendInput();});window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;sendInput();});
 const outcomes=[1,-1,2,-2,3,-3,4,-4,5,-5];
 function paintWheel(rotation=0){
  const w=$('wheel'),c=w.getContext('2d'),cx=210,cy=210,r=182,sector=2*Math.PI/outcomes.length;
@@ -619,17 +629,19 @@ let onlineMe=null,onlineMode='survival',onlineSeq=0,matchReady=false;
 const params=new URLSearchParams(location.search),onlineCode=params.get('code'),onlineMatch=params.get('match');
 const onlineToken=localStorage.getItem('arena_mode')==='guest'?localStorage.getItem('arena_guest'):localStorage.getItem('ankara_token')||localStorage.getItem('arena_guest');
 const crestCache=new Map();function crestImage(url){if(!url||!/^https?:\/\/|^\/(?!\/)/i.test(url))return null;if(!crestCache.has(url)){const im=new Image();im.src=url;crestCache.set(url,im);}return crestCache.get(url);}
-const friendly=params.get('friendly')==='1';const resultLobbyUrl='/ironarena/tournaments.html?code='+encodeURIComponent(onlineCode||'')+'&v=20261207-4';
+const friendly=params.get('friendly')==='1';const resultLobbyUrl='/ironarena/tournaments.html?code='+encodeURIComponent(onlineCode||'')+'&v=20261207-5';
 $('return-tournament').textContent=friendly?'← Sala amistosa':'← Torneo';$('return-tournament').href=resultLobbyUrl+'&stay='+encodeURIComponent(onlineMatch||'');
 $('settings-toggle').onclick=()=>{const panel=$('match-settings');panel.hidden=!panel.hidden;$('settings-toggle').setAttribute('aria-expanded',String(!panel.hidden));};
 $('render-quality').value=['auto','high','low'].includes(quality)?quality:'low';$('render-quality').onchange=e=>{quality=e.target.value;localStorage.setItem('ironarena_render_quality_v32',quality);staticKey='';};
 $('phase').textContent='CONECTANDO AL SERVIDOR';setStatus('La física y las posiciones se validan en el servidor.');
 const quit=$('quit-match'),audio=$('activate-audio'),resultArea=$('match-result');audio.onclick=startGameAudio;
+// A new game page requires its own gesture under browser autoplay policies.
+for(const event of ['pointerdown','keydown'])window.addEventListener(event,startGameAudio,{once:true,capture:true});
 let scoreboardKey='',resultShown=false,uiTick=-1;
 const onlineSocket=io('/arena',{transports:['websocket'],auth:{token:onlineToken}});
 const report=r=>{if(!r.ok)setStatus(r.error||'No se pudo realizar la acción');};
 function resetTimeline(s){
- timeline.clear();pendingEffects=[];lastVisualTick=-1;lastServeId=null;uiTick=-1;ballTrail=[];sparks=[];
+ timeline.clear();predictor.clear();localVisual=null;pendingEffects=[];lastVisualTick=-1;lastServeId=null;uiTick=-1;ballTrail=[];sparks=[];
  frameGeometry=s.players;players=s.players.map(p=>({...p}));s.walls.forEach((w,i)=>walls[i].owner=w.owner);onlineMode=s.mode;
  scoreboardKey='';geometryKey='';staticKey='';timeline.push([ArenaMotion.fromState(s)],performance.now());
 }
@@ -637,12 +649,13 @@ onlineSocket.on('connect',()=>{
  matchReady=false;onlineSeq=0;lastSent=0;rttMeasured=false;lastInputSignature='';
  onlineSocket.emit('watch',{code:onlineCode,recovery:localStorage.getItem('arena_recovery_'+onlineCode)},r=>{
   if(!r.ok)return report(r);
-  onlineSocket.emit('match',{matchId:onlineMatch,protocol:2},m=>{if(!m.ok){report(m);return;}onlineMe=m.me;quit.disabled=!onlineMe;if(m.state)resetTimeline(m.state);matchReady=true;setStatus(onlineMe?'Conectado · controlá tu ficha':'Modo espectador');});
+  onlineSocket.emit('match',{matchId:onlineMatch,protocol:3},m=>{if(!m.ok){report(m);return;}onlineMe=m.me;quit.disabled=!onlineMe;if(m.state)resetTimeline(m.state);matchReady=true;sendInput();setStatus(onlineMe?'Conectado · controlá tu ficha':'Modo espectador');});
  });
 });
-onlineSocket.on('connect_error',e=>setStatus(e.message));onlineSocket.on('disconnect',()=>{matchReady=false;keys={};mouse.active=false;pendingEffects=[];setStatus('Conexión perdida. Intentando recuperar…');});
-onlineSocket.on('frames',batch=>{if(matchReady&&Array.isArray(batch))timeline.push(batch,performance.now());});
-onlineSocket.on('effects',events=>{if(document.hidden||!matchReady)return;pendingEffects.push(...events.filter(e=>['impact','powerup'].includes(e.type)));pendingEffects.sort((a,b)=>a.tick-b.tick);if(pendingEffects.length>128)pendingEffects.splice(0,pendingEffects.length-128);});
+onlineSocket.on('connect_error',e=>setStatus(e.message));onlineSocket.on('disconnect',()=>{matchReady=false;predictor.clear();localVisual=null;keys={};mouse.active=false;pendingEffects=[];setStatus('Conexión perdida. Intentando recuperar…');});
+function queueEffects(events){if(document.hidden||!matchReady||!Array.isArray(events))return;pendingEffects.push(...events.filter(e=>['impact','powerup'].includes(e.type)));pendingEffects.sort((a,b)=>a.tick-b.tick);if(pendingEffects.length>128)pendingEffects.splice(0,pendingEffects.length-128);}
+onlineSocket.on('frames',(batch,events)=>{if(matchReady&&Array.isArray(batch)){timeline.push(batch,performance.now());queueEffects(events);}});
+onlineSocket.on('effects',queueEffects);
 function updateFromFrame(f){
  // Static player metadata lives for the duration of a match. Change only the
  // dynamic fields; positions of the ball and every player share f.t.
@@ -658,9 +671,9 @@ function updateFromFrame(f){
 }
 $('roulette-spin').onclick=()=>{const btn=$('roulette-spin');btn.disabled=true;onlineSocket.emit('powerup',{target:$('roulette-target').value},r=>{report(r);if(!r.ok)btn.disabled=false;});};
 quit.onclick=()=>{if(confirm('¿Abandonar esta partida?'))onlineSocket.emit('abandon',{},report);};
-setInterval(sendInput,1000/30);
+setInterval(sendInput,1000/60);
 setInterval(()=>{if(!onlineSocket.connected)return;const t=performance.now();onlineSocket.timeout(1500).emit('latency',{},err=>{if(!err){netRtt=performance.now()-t;rttMeasured=true;}});},3000);
-function neutralInput(){keys={};mouse.active=false;if(matchReady&&onlineSocket.connected&&onlineMe)onlineSocket.emit('input',{kind:'direction',x:0,y:0,seq:++onlineSeq});}
+function neutralInput(){keys={};mouse.active=false;predictor.clear();localVisual=null;lastInputSignature='';if(matchReady&&onlineSocket.connected&&onlineMe)onlineSocket.emit('input',{kind:'direction',x:0,y:0,seq:++onlineSeq});}
 window.addEventListener('blur',neutralInput);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){SHAKE.energy=0;SHAKE.offsetX=SHAKE.offsetY=SHAKE.tiltX=SHAKE.tiltY=0;neutralInput();pendingEffects=[];if(rafId)cancelAnimationFrame(rafId);rafId=0;last=0;}else{last=0;scheduleFrame();}});
 paintWheel();scheduleFrame();

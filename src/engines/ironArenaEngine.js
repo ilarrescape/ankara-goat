@@ -3,6 +3,7 @@
 // Instancia sin DOM. El transporte de red y la persistencia se implementan aparte.
 const { randomInt } = require('node:crypto');
 const {sweptCircleTime}=require('./arenaCollision');
+const {allowedPosition,movePosition}=require('../../public/ironarena/arena-movement');
 const {goalSize,scoreMatch,timedGroups,survivalGroups}=require('../services/ironArenaRules');
 function createArena({participants,mode='survival',durationSeconds=180,lives=5,powerUps=false,goalConfig={},trivia=false,randomInteger=randomInt}={}){
  if(!Array.isArray(participants)||participants.length<2||participants.length>4||participants.some(p=>p.id==null)||new Set(participants.map(p=>p.id)).size!==participants.length)throw Error('Participantes inválidos');
@@ -20,9 +21,6 @@ const C={x:450,y:355},R=345,COLS=['#68deff','#ff6896','#ffd060','#bd99ff'],NAMES
 const BALL_R=9,STRIKER_R=21,SPRING_BOOST=1.16,MAX_BALL_SPEED=1100;
 // Volvemos al esquema rectangular de las primeras versiones: un área prohibida
 // centrada frente a cada arco, con profundidad fija y borde sutil de color.
-const RECT_AREA_DEPTH=82;
-const RECT_AREA_WIDTH_FACTOR=.62;
-const AREA_RADIUS_PADDING=STRIKER_R+0.6;
 const verts=Array.from({length:8},(_,i)=>{let a=-Math.PI*5/8+i*Math.PI/4;return{x:C.x+R*Math.cos(a),y:C.y+R*Math.sin(a)};});
 const walls=Array.from({length:8},(_,i)=>{let a=verts[i],b=verts[(i+1)%8],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};let nx=(C.x-mid.x),ny=(C.y-mid.y),nlen=Math.hypot(nx,ny);return{a,b,len,tx:dx/len,ty:dy/len,mid,nx:nx/nlen,ny:ny/nlen,owner:-1};});
 // La caja en coordenadas locales s (paralela a la pared) y h (hacia el centro)
@@ -65,75 +63,6 @@ function assignPlayers(count){
 }
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function insidePoly(p,poly){let sign=0;for(let i=0;i<poly.length;i++){let a=poly[i],b=poly[(i+1)%poly.length],cross=(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);if(Math.abs(cross)<.00001)continue;if(sign===0)sign=Math.sign(cross);else if(sign*Math.sign(cross)<0)return false;}return true;}
-const sectorEdges=new WeakMap();
-function keepInsideSector(point,poly){
- let edges=sectorEdges.get(poly);
- if(!edges){const signedArea=poly.reduce((sum,a,i)=>{const b=poly[(i+1)%poly.length];return sum+a.x*b.y-a.y*b.x;},0);const orientation=signedArea>=0?1:-1;edges=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],ex=b.x-a.x,ey=b.y-a.y,length=Math.hypot(ex,ey);if(length>=1e-5)edges.push({x:a.x,y:a.y,nx:-ey/length*orientation,ny:ex/length*orientation});}sectorEdges.set(poly,edges);}
- let out={x:point.x,y:point.y};
- for(let pass=0;pass<10;pass++){
-  let maxPush=0;
-  for(const a of edges){
-   const {nx,ny}=a;
-   const distance=(out.x-a.x)*nx+(out.y-a.y)*ny;
-   if(distance<STRIKER_R){
-    const push=STRIKER_R-distance;
-    out.x+=nx*push;out.y+=ny*push;
-    maxPush=Math.max(maxPush,push);
-   }
-  }
-  if(maxPush<.002)break;
- }
- return out;
-}
-function keepOutsideMarkedAreas(point){
- const radius=AREA_RADIUS_PADDING;
- let out={x:point.x,y:point.y};
- // Un área por jugador, frente a su arco: las paredes de resorte no
- // crean bloqueos extra en los sectores. Solo afecta a las fichas.
- for(let pass=0;pass<3;pass++){
-  let altered=false;
-  for(const w of walls){
-   if(w.owner<0)continue;
-   const a={half:w.len*RECT_AREA_WIDTH_FACTOR/2,depth:RECT_AREA_DEPTH};
-   const relX=out.x-w.mid.x, relY=out.y-w.mid.y;
-   const s=relX*w.tx+relY*w.ty,h=relX*w.nx+relY*w.ny;
-   const closestS=clamp(s,-a.half,a.half),closestH=clamp(h,0,a.depth);
-   const deltaS=s-closestS,deltaH=h-closestH;
-   const dist=Math.hypot(deltaS,deltaH);
-   if(dist>=radius-1e-5)continue;
-   let shiftS=0,shiftH=0;
-   if(dist>1e-5){
-    // Contacto exterior: separar el círculo de la cara o esquina más cercana.
-    const shift=radius-dist;
-    shiftS=deltaS/dist*shift;shiftH=deltaH/dist*shift;
-   }else{
-    // Dentro del rectángulo: salir por la cara más próxima, salvo la pared
-    // exterior, que no es una dirección válida de movimiento.
-    const left=s+a.half+radius,right=a.half-s+radius,front=a.depth-h+radius;
-    if(front<=left&&front<=right) shiftH=front;
-    else if(left<right)shiftS=-left;
-    else shiftS=right;
-   }
-   out.x+=w.tx*shiftS+w.nx*shiftH;
-   out.y+=w.ty*shiftS+w.ny*shiftH;
-   altered=true;
-  }
-  if(!altered)break;
- }
- return out;
-}
-function allowedPosition(p,point){
- let out=keepInsideSector(point,p.poly);
- // Repetir permite respetar simultáneamente los arcos próximos a los límites
- // angulares sin hacer que las fichas queden detenidas por los escombros.
- for(let i=0;i<20;i++){
-  const prev={...out};
-  out=keepOutsideMarkedAreas(out);
-  out=keepInsideSector(out,p.poly);
-  if(Math.hypot(out.x-prev.x,out.y-prev.y)<.01)break;
- }
- return out;
-}
 const CONTACT_RADIUS=BALL_R+STRIKER_R;
 function clearOfPaddles(point,margin=0){return players.every(p=>!p.alive||Math.hypot(point.x-p.x,point.y-p.y)>=CONTACT_RADIUS+margin);}
 function serveSpot(angle){
@@ -307,11 +236,10 @@ function spawnStar(){
  function checkFinish(){const active=players.filter(p=>p.alive);if(active.length===0||(active.length===1&&active[0].connected))finish();}
  function eliminate(batch,abandoned=false){const affected=batch.filter(p=>p.alive);if(!affected.length)return;for(const p of affected){p.alive=false;p.abandoned=abandoned;if(abandoned)p.abandonedAt=clock;p.input=null;}eliminations.push(affected.map(p=>p.identity));if(roulette&&affected.some(p=>p.id===roulette.owner)){roulette=null;playing=true;}checkFinish();}
  function scoreGoal(owner){const p=players[owner];if(!p?.alive)return;p.goals++;if(mode!=='timed'){p.remainingLives--;if(p.remainingLives<=0)eliminate([p]);}emit('goal',{id:p.identity});if(!ended)resetBall();}
- function movePlayers(dt){for(const p of players){if(!p.alive||!p.connected||!p.input)continue;const i=p.input;let target,speed;if(i.kind==='direction'){speed=375;const length=Math.max(1,Math.hypot(i.x,i.y));target={x:p.x+i.x/length*speed*dt,y:p.y+i.y/length*speed*dt};}else{speed=660;target=i;}target=allowedPosition(p,target);const dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);if(d>0.001){const step=Math.min(d,speed*dt);const next=allowedPosition(p,{x:p.x+dx/d*step,y:p.y+dy/d*step});if(Math.hypot(next.x-p.x,next.y-p.y)<=speed*dt+.01){
- // During the serve countdown the stationary ball is an obstacle too.
- // Stop at its edge instead of letting a striker occupy the launch point.
+ function movePlayers(dt){for(const p of players){if(!p.alive||!p.connected||!p.input)continue;
+ const next=movePosition(p,p.input,dt,walls);
  if(serveDelay>0){const vx=(next.x-p.x)/dt,vy=(next.y-p.y)/dt,t=sweptCircleTime(p.x-ball.x,p.y-ball.y,vx,vy,CONTACT_RADIUS+.15,dt);if(t!==null){const f=Math.max(0,t-.0001);p.x+=vx*f;p.y+=vy*f;continue;}}
- p.x=next.x;p.y=next.y;}}}}
+ p.x=next.x;p.y=next.y;}}
  function openRoulette(owner){if(!powerUps||!players[owner]?.alive)return;playing=false;roulette={owner,deadline:clock+8};emit('roulette',{owner:players[owner].identity});}
  function choosePowerUp(identity,target){if(!roulette||players[roulette.owner].identity!==identity)throw Error('Ruleta no autorizada');const p=players.find(x=>x.identity===target&&x.alive);if(!p)throw Error('Objetivo inválido');const values=[1,-1,2,-2,3,-3,4,-4,5,-5];const delta=values[randomInteger(values.length)];roulette=null;playing=true;p.remainingLives=clamp(p.remainingLives+delta,0,lives);emit('powerup',{target,delta,remainingLives:p.remainingLives});if(p.remainingLives===0)eliminate([p]);if(!ended)resetBall();return delta;}
  function input(identity,data){const p=players.find(x=>x.identity===identity);if(ended||!p?.alive||!p.connected||!data||!['direction','target'].includes(data.kind)||!Number.isSafeInteger(data.seq)||data.seq<=p.lastSeq||!Number.isFinite(data.x)||!Number.isFinite(data.y))return false;const max=data.kind==='direction'?1:2000;if(Math.abs(data.x)>max||Math.abs(data.y)>max)return false;p.lastSeq=data.seq;p.input={kind:data.kind,x:data.x,y:data.y};return true;}
@@ -343,7 +271,7 @@ function spawnStar(){
 
  assignPlayers(participants.length);
  for(const [i,p] of players.entries()){const entry=participants[i];p.identity=entry.id;p.label=String(entry.name??NAMES[i]).slice(0,60);p.correct=trivia?Number(entry.correct??0):0;p.goalWidth=goalSize(trivia?Number(entry.errors??0):0,goalConfig);if(p.goalWidth>walls[p.owned[0]].len-2*BALL_R)throw Error('Arco excede geometría');p.remainingLives=lives;p.connected=true;p.disconnectTicks=Math.min(3599,Math.max(0,Math.floor(Number(entry.disconnectTicks??0))));p.abandoned=false;p.input=null;p.lastSeq=-1;}
- for(const p of players){const position=allowedPosition(p,p);p.x=position.x;p.y=position.y;}
+ for(const p of players){const position=allowedPosition(p,p,walls);p.x=position.x;p.y=position.y;}
  resetBall();if(powerUps)startStarCycle();
  return {step,input,clearInput,setConnected,abandon,choosePowerUp,snapshot,networkSnapshot,motionFrame,drainEvents:()=>events.splice(0)};
 }
