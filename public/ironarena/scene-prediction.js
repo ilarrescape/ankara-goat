@@ -60,5 +60,38 @@ function smoothAwayFromContact(p,smooth,ball,walls){
  const safe=M.safeVisualMove(p,smooth,ball);if(gap(safe,smooth)>.01)return p;
  const next=M.allowedPosition(p,smooth,walls);return gap(next,ball)>=R+35&&gap(M.safeVisualMove(p,next,ball),next)<.01?{...p,...next}:p;
 }
-return {create,createScene,stepScene,smoothAwayFromContact};
+// Presentation of remote paddles only. The predictive physics scene is never
+// modified. Smooth snapshot corrections away from contacts, not the impacts.
+function createRemotePresentation(){
+ let poses=[],lastBall=null,lastServe=null;
+ function clear(){poses=[];lastBall=null;lastServe=null;}
+ return {clear,sample({scene,index,walls,dt,ageMs,serveId}){
+  const {players,ball}=scene;
+  const step=Math.min(.05,Math.max(0,Number.isFinite(dt)?dt:0));
+  if(lastServe!==serveId||ageMs>250){clear();lastServe=serveId;}
+  const next=players.map((p,i)=>{
+   const old=poses[i];
+   if(i===index||!p.alive||!p.connected||!old?.alive||!old?.connected||old.identity!==p.identity)return p;
+   // More than one physics step of clearance even at maximum relative speed.
+   // Use the physical pose exactly at contacts and on sudden corrections that
+   // would cross the ball. Smoothing must never create a second collision model.
+   const margin=R+35;
+   if(gap(p,ball)<margin||gap(old,ball)<margin||
+    (lastBall&&(gap(old,lastBall)<margin||gap(p,lastBall)<margin)))return p;
+   const error=gap(old,p);
+   if(error>120)return p; // discontinuity: do not chase stale positions
+   const alpha=1-Math.exp(-step/.045),fraction=error>0?Math.min(alpha,900*step/error):0;
+   const candidate=M.allowedPosition(p,{x:old.x+(p.x-old.x)*fraction,y:old.y+(p.y-old.y)*fraction},walls);
+   if(gap(candidate,ball)<margin||gap(M.safeVisualMove(p,candidate,ball),candidate)>.01||gap(M.safeVisualMove(old,candidate,ball),candidate)>.01)return p;
+   // Check the relative sweep between successive rendered ball/paddle poses.
+   // If there is a possible contact, draw the unmodified physical scene.
+   if(lastBall&&P.sweptCircleTime(old.x-lastBall.x,old.y-lastBall.y,
+     candidate.x-old.x-(ball.x-lastBall.x),candidate.y-old.y-(ball.y-lastBall.y),R+.2,1)!==null)return p;
+   return {...p,...candidate};
+  });
+  poses=next.map(p=>({x:p.x,y:p.y,identity:p.identity,alive:p.alive,connected:p.connected}));
+  lastBall={x:ball.x,y:ball.y};return next;
+ }};
+}
+return {create,createScene,stepScene,smoothAwayFromContact,createRemotePresentation};
 });

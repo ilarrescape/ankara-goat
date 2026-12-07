@@ -1,0 +1,1032 @@
+
+> ankara-goat@0.3.0 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: configuración oficial exacta y no personalizable
+ok 1 - configuración oficial exacta y no personalizable
+  ---
+  duration_ms: 1.737391
+  type: 'test'
+  ...
+# Subtest: cupo y formatos originales, grupos iguales
+ok 2 - cupo y formatos originales, grupos iguales
+  ---
+  duration_ms: 2.822329
+  type: 'test'
+  ...
+# Subtest: banco valida duplicados, índice y equivalencia
+ok 3 - banco valida duplicados, índice y equivalencia
+  ---
+  duration_ms: 1.385691
+  type: 'test'
+  ...
+# Subtest: inscripciones completas y series permitidas
+ok 4 - inscripciones completas y series permitidas
+  ---
+  duration_ms: 0.244289
+  type: 'test'
+  ...
+# Subtest: liga puntúa y finaliza sin recalcular resultados
+ok 5 - liga puntúa y finaliza sin recalcular resultados
+  ---
+  duration_ms: 1.400313
+  type: 'test'
+  ...
+# Subtest: incomparecencias de todos finalizan sin campeón
+ok 6 - incomparecencias de todos finalizan sin campeón
+  ---
+  duration_ms: 0.876473
+  type: 'test'
+  ...
+# Subtest: desempate relevante se genera una sola vez y no cambia puntos
+ok 7 - desempate relevante se genera una sola vez y no cambia puntos
+  ---
+  duration_ms: 2.579943
+  type: 'test'
+  ...
+# Subtest: serie al mejor de tres termina tras dos victorias
+ok 8 - serie al mejor de tres termina tras dos victorias
+  ---
+  duration_ms: 0.923654
+  type: 'test'
+  ...
+# Subtest: empate de serie activa muerte súbita sin contar juego extra
+ok 9 - empate de serie activa muerte súbita sin contar juego extra
+  ---
+  duration_ms: 0.854469
+  type: 'test'
+  ...
+# Subtest: final con ambos ausentes no da campeón
+ok 10 - final con ambos ausentes no da campeón
+  ---
+  duration_ms: 1.147852
+  type: 'test'
+  ...
+# Subtest: resultado duplicado es rechazado
+ok 11 - resultado duplicado es rechazado
+  ---
+  duration_ms: 0.403299
+  type: 'test'
+  ...
+# Subtest: amistosos de 2, 3 y 4 jugadores: una sola partida sin ELO ni torneo
+ok 12 - amistosos de 2, 3 y 4 jugadores: una sola partida sin ELO ni torneo
+  ---
+  duration_ms: 0.547666
+  type: 'test'
+  ...
+# Subtest: amistoso empatado no inventa campeón ni crea desempate de torneo
+ok 13 - amistoso empatado no inventa campeón ni crea desempate de torneo
+  ---
+  duration_ms: 0.263327
+  type: 'test'
+  ...
+# Subtest: amistoso valida cupos y conserva reglas de torneos
+ok 14 - amistoso valida cupos y conserva reglas de torneos
+  ---
+  duration_ms: 0.442948
+  type: 'test'
+  ...
+# Subtest: amistoso con cupo cuatro inicia con dos o tres, pero no uno ni cinco
+ok 15 - amistoso con cupo cuatro inicia con dos o tres, pero no uno ni cinco
+  ---
+  duration_ms: 0.412483
+  type: 'test'
+  ...
+# Subtest: revancha mantiene código, conserva resultado anterior y crea una partida distinta
+ok 16 - revancha mantiene código, conserva resultado anterior y crea una partida distinta
+  ---
+  duration_ms: 0.471531
+  type: 'test'
+  ...
+# Simulación 2 clientes: [{"first":6.25,"oldFirst":9.739433003248848,"reversals":0,"oldReversals":0,"displacement":120.6320983161537,"oldDisplacement":102.80490965729877,"stopError":0.00000754202312691632},{"first":6.25,"oldFirst":11.05010024890862,"reversals":0,"oldReversals":0,"displacement":117.54995884632694,"oldDisplacement":70.47014322591423,"stopError":0.000013986651595132571}]
+# Simulación RTT asimétrico: [{"first":6.25,"oldFirst":9.966019561901362,"reversals":0,"oldReversals":0,"displacement":124.49014319037167,"oldDisplacement":116.58102747155306,"stopError":9.30653868636e-7},{"first":6.25,"oldFirst":10.60879625493834,"reversals":0,"oldReversals":0,"displacement":116.53968232017047,"oldDisplacement":51.736789526907444,"stopError":0.000014664546370113385}]
+# Subtest: ack identifica una entrada aplicada, no simplemente recibida; reconexión reinicia secuencia
+ok 17 - ack identifica una entrada aplicada, no simplemente recibida; reconexión reinicia secuencia
+  ---
+  duration_ms: 6.764218
+  type: 'test'
+  ...
+# Subtest: entrada inmediata, incluso junto a la pelota; servidor conserva la autoridad
+ok 18 - entrada inmediata, incluso junto a la pelota; servidor conserva la autoridad
+  ---
+  duration_ms: 5.004222
+  type: 'test'
+  ...
+# Subtest: snapshot repetido no vuelve a tirar la ficha hacia atrás
+ok 19 - snapshot repetido no vuelve a tirar la ficha hacia atrás
+  ---
+  duration_ms: 1.13281
+  type: 'test'
+  ...
+# Subtest: reconciliación elimina entradas confirmadas y alcanza la autoridad tras soltar
+ok 20 - reconciliación elimina entradas confirmadas y alcanza la autoridad tras soltar
+  ---
+  duration_ms: 2.841278
+  type: 'test'
+  ...
+# Subtest: pausa y eliminación no conservan entradas pendientes ni movimiento especulativo
+ok 21 - pausa y eliminación no conservan entradas pendientes ni movimiento especulativo
+  ---
+  duration_ms: 0.956133
+  type: 'test'
+  ...
+# Subtest: pérdida prolongada acota predicción sin retroceso abrupto por vencer el reloj
+ok 22 - pérdida prolongada acota predicción sin retroceso abrupto por vencer el reloj
+  ---
+  duration_ms: 0.67581
+  type: 'test'
+  ...
+# Subtest: rate limit tolera paquetes agrupados por jitter sin permitir frecuencia ilimitada
+ok 23 - rate limit tolera paquetes agrupados por jitter sin permitir frecuencia ilimitada
+  ---
+  duration_ms: 0.342447
+  type: 'test'
+  ...
+# Subtest: dos jugadores con RTT de 100 y 180 ms, jitter y pérdida: reacción inicial y convergencia
+ok 24 - dos jugadores con RTT de 100 y 180 ms, jitter y pérdida: reacción inicial y convergencia
+  ---
+  duration_ms: 39.509138
+  type: 'test'
+  ...
+# Subtest: dos jugadores con RTT asimétrico de 40 y 240 ms, sin retrocesos en dirección sostenida
+ok 25 - dos jugadores con RTT asimétrico de 40 y 240 ms, sin retrocesos en dirección sostenida
+  ---
+  duration_ms: 11.370478
+  type: 'test'
+  ...
+# Subtest: mouse: cambiar el objetivo antes de un ack no reproduce una trayectoria antigua
+ok 26 - mouse: cambiar el objetivo antes de un ack no reproduce una trayectoria antigua
+  ---
+  duration_ms: 1.104337
+  type: 'test'
+  ...
+# Subtest: el reloj remoto suaviza un lote tardío sin saltar todos sus ticks en un solo cuadro
+ok 27 - el reloj remoto suaviza un lote tardío sin saltar todos sus ticks en un solo cuadro
+  ---
+  duration_ms: 0.56332
+  type: 'test'
+  ...
+# Subtest: rate limit también acota mensajes neutrales abusivos
+ok 28 - rate limit también acota mensajes neutrales abusivos
+  ---
+  duration_ms: 0.285191
+  type: 'test'
+  ...
+# Subtest: barrido continuo detecta contacto aunque la pelota ya haya cruzado la ficha al final
+ok 29 - barrido continuo detecta contacto aunque la pelota ya haya cruzado la ficha al final
+  ---
+  duration_ms: 1.13333
+  type: 'test'
+  ...
+# Subtest: motor: pelota dirigida al defensor rebota en contacto real, no lo atraviesa
+ok 30 - motor: pelota dirigida al defensor rebota en contacto real, no lo atraviesa
+  ---
+  duration_ms: 6.137141
+  type: 'test'
+  ...
+# Subtest: motor: fichas móviles no exceden velocidad máxima y no reciben NaN
+ok 31 - motor: fichas móviles no exceden velocidad máxima y no reciben NaN
+  ---
+  duration_ms: 94.181348
+  type: 'test'
+  ...
+# Subtest: timeline interpola ficha y pelota en el mismo instante, sin extrapolar
+ok 32 - timeline interpola ficha y pelota en el mismo instante, sin extrapolar
+  ---
+  duration_ms: 0.666405
+  type: 'test'
+  ...
+# Subtest: timeline respeta punto de impacto entre dos muestras y no interpola un saque
+ok 33 - timeline respeta punto de impacto entre dos muestras y no interpola un saque
+  ---
+  duration_ms: 0.265461
+  type: 'test'
+  ...
+# Subtest: timeline no retrocede con llegada irregular ni anticipa eliminación
+ok 34 - timeline no retrocede con llegada irregular ni anticipa eliminación
+  ---
+  duration_ms: 0.321335
+  type: 'test'
+  ...
+# Subtest: paquete dinámico no repite geometría ni identidad y reconstruye estado inicial
+ok 35 - paquete dinámico no repite geometría ni identidad y reconstruye estado inicial
+  ---
+  duration_ms: 1.382696
+  type: 'test'
+  ...
+# Subtest: pérdida de muestras con cambio de dirección no inventa trayectoria a través de ficha
+ok 36 - pérdida de muestras con cambio de dirección no inventa trayectoria a través de ficha
+  ---
+  duration_ms: 0.14625
+  type: 'test'
+  ...
+# Subtest: estrés: cuatro fichas concentradas en el centro no atraviesan la pelota, incluso en saques
+ok 37 - estrés: cuatro fichas concentradas en el centro no atraviesan la pelota, incluso en saques
+  ---
+  duration_ms: 331.215242
+  type: 'test'
+  ...
+# {"checks":3600,"near":408,"hits":88,"remoteVelocityVariation":[{"rtt":329,"samples":1521,"old":24373.890251727258,"new":4147.397042770209,"ratio":0.1701573692150478},{"rtt":160,"samples":1312,"old":19409.44345952333,"new":3337.367754418292,"ratio":0.1719455666710937}]}
+# Subtest: remote smoothing preserves the local pose and physics scene, smooths snapshot corrections
+ok 38 - remote smoothing preserves the local pose and physics scene, smooths snapshot corrections
+  ---
+  duration_ms: 7.503683
+  type: 'test'
+  ...
+# Subtest: near a contact, on disconnect, serve reset or stale state, use physics pose immediately
+ok 39 - near a contact, on disconnect, serve reset or stale state, use physics pose immediately
+  ---
+  duration_ms: 0.646755
+  type: 'test'
+  ...
+# Subtest: two remote presentations under jitter and loss: fewer velocity changes, no overlaps or changed local movement
+ok 40 - two remote presentations under jitter and loss: fewer velocity changes, no overlaps or changed local movement
+  ---
+  duration_ms: 319.918561
+  type: 'test'
+  ...
+# Subtest: impactos reales contra pared tienen normal y energía y viajan junto al estado por canal fiable
+ok 41 - impactos reales contra pared tienen normal y energía y viajan junto al estado por canal fiable
+  ---
+  duration_ms: 4.972123
+  type: 'test'
+  ...
+# Subtest: tráfico normal sigue siendo volátil y los finales no se descartan
+ok 42 - tráfico normal sigue siendo volátil y los finales no se descartan
+  ---
+  duration_ms: 0.745665
+  type: 'test'
+  ...
+# Subtest: predicción responde en el primer frame sin recibir una posición nueva
+ok 43 - predicción responde en el primer frame sin recibir una posición nueva
+  ---
+  duration_ms: 0.799176
+  type: 'test'
+  ...
+# Subtest: predicción mouse inmediata y acotada incluso con servidor demorado
+ok 44 - predicción mouse inmediata y acotada incluso con servidor demorado
+  ---
+  duration_ms: 1.403087
+  type: 'test'
+  ...
+# Subtest: predicción no modifica jugador eliminado o desconectado
+ok 45 - predicción no modifica jugador eliminado o desconectado
+  ---
+  duration_ms: 0.296227
+  type: 'test'
+  ...
+# Subtest: predicción no atraviesa una pelota visible
+ok 46 - predicción no atraviesa una pelota visible
+  ---
+  duration_ms: 0.444371
+  type: 'test'
+  ...
+# Subtest: las mismas restricciones producen el mismo paso físico y visual durante saque libre
+ok 47 - las mismas restricciones producen el mismo paso físico y visual durante saque libre
+  ---
+  duration_ms: 0.473755
+  type: 'test'
+  ...
+# Subtest: timeline informa antigüedad para detener predicción si desaparece la conexión
+ok 48 - timeline informa antigüedad para detener predicción si desaparece la conexión
+  ---
+  duration_ms: 0.355577
+  type: 'test'
+  ...
+# {"checks":3600,"serverHits":88,"visualContactFrames":[178,98],"maxPending":25,"legacyOverlap":120}
+# Subtest: predicción usa barrido relativo: ficha móvil golpea pelota y reproduce física del servidor
+ok 49 - predicción usa barrido relativo: ficha móvil golpea pelota y reproduce física del servidor
+  ---
+  duration_ms: 12.788818
+  type: 'test'
+  ...
+# Subtest: corrección de ficha no puede cruzar la pelota ni ocultar un contacto
+ok 50 - corrección de ficha no puede cruzar la pelota ni ocultar un contacto
+  ---
+  duration_ms: 0.678934
+  type: 'test'
+  ...
+# Subtest: predicción se detiene ante un gol posible, sin marcar gol ni reiniciar saque
+ok 51 - predicción se detiene ante un gol posible, sin marcar gol ni reiniciar saque
+  ---
+  duration_ms: 1.270867
+  type: 'test'
+  ...
+# Subtest: replay incremental y reconciliación reconstruyen desde nueva autoridad sin mutar el frame
+ok 52 - replay incremental y reconciliación reconstruyen desde nueva autoridad sin mutar el frame
+  ---
+  duration_ms: 2.004685
+  type: 'test'
+  ...
+# Subtest: dos clientes con 329 y 160 ms RTT, pérdida y jitter: escenas sin penetraciones y choques móviles reales
+ok 53 - dos clientes con 329 y 160 ms RTT, pérdida y jitter: escenas sin penetraciones y choques móviles reales
+  ---
+  duration_ms: 301.536037
+  type: 'test'
+  ...
+# Subtest: ELO mínimo configurado en 200
+ok 54 - ELO mínimo configurado en 200
+  ---
+  duration_ms: 1.110195
+  type: 'test'
+  ...
+# Subtest: no decae antes de 7 días y descuenta al séptimo
+ok 55 - no decae antes de 7 días y descuenta al séptimo
+  ---
+  duration_ms: 0.273022
+  type: 'test'
+  ...
+# Subtest: agrega un paso cada 48 horas y respeta lastEloDecayAt
+ok 56 - agrega un paso cada 48 horas y respeta lastEloDecayAt
+  ---
+  duration_ms: 0.182766
+  type: 'test'
+  ...
+# Subtest: el encuadre federativo usa posiciones válidas entre 0 y 100
+ok 57 - el encuadre federativo usa posiciones válidas entre 0 y 100
+  ---
+  duration_ms: 1.050846
+  type: 'test'
+  ...
+# Subtest: la migración añade solamente dos posiciones, centradas para federaciones existentes
+ok 58 - la migración añade solamente dos posiciones, centradas para federaciones existentes
+  ---
+  duration_ms: 0.615258
+  type: 'test'
+  ...
+# Subtest: sólo el Presidente puede guardar posición y al cambiar el banner se recentra
+ok 59 - sólo el Presidente puede guardar posición y al cambiar el banner se recentra
+  ---
+  duration_ms: 4.555043
+  type: 'test'
+  ...
+# Subtest: editor de la cabecera ofrece arrastrar, guardar y cancelar; la página pública respeta el encuadre
+ok 60 - editor de la cabecera ofrece arrastrar, guardar y cancelar; la página pública respeta el encuadre
+  ---
+  duration_ms: 0.897314
+  type: 'test'
+  ...
+# Subtest: amistoso válido permite de 2 a 8 y conserva la temática federativa
+ok 61 - amistoso válido permite de 2 a 8 y conserva la temática federativa
+  ---
+  duration_ms: 1.286782
+  type: 'test'
+  ...
+# Subtest: no permite categoría ajena ni tableros fuera de 30–70
+ok 62 - no permite categoría ajena ni tableros fuera de 30–70
+  ---
+  duration_ms: 0.472123
+  type: 'test'
+  ...
+# Subtest: cupos y porcentajes rechazan valores inválidos
+ok 63 - cupos y porcentajes rechazan valores inválidos
+  ---
+  duration_ms: 0.203878
+  type: 'test'
+  ...
+# Subtest: no invita al creador, no desborda los cupos ni acepta IDs falsos
+ok 64 - no invita al creador, no desborda los cupos ni acepta IDs falsos
+  ---
+  duration_ms: 0.197738
+  type: 'test'
+  ...
+# Subtest: metadatos de amistoso únicamente en el estado del juego
+ok 65 - metadatos de amistoso únicamente en el estado del juego
+  ---
+  duration_ms: 1.309096
+  type: 'test'
+  ...
+# Subtest: rutas y Socket.IO aíslan salas por membresía; la categoría se aplica al banco de preguntas
+ok 66 - rutas y Socket.IO aíslan salas por membresía; la categoría se aplica al banco de preguntas
+  ---
+  duration_ms: 0.995382
+  type: 'test'
+  ...
+# Subtest: amistosos no entregan ELO ni puntos federativos y pueden difundirse por feed
+ok 67 - amistosos no entregan ELO ni puntos federativos y pueden difundirse por feed
+  ---
+  duration_ms: 1.610961
+  type: 'test'
+  ...
+# Subtest: Migración Federaciones V1 crea entidades y columnas sin conectarse a una base real
+ok 68 - Migración Federaciones V1 crea entidades y columnas sin conectarse a una base real
+  ---
+  duration_ms: 2.27958
+  type: 'test'
+  ...
+# Subtest: Federaciones: identidad y permisos respetan los límites
+ok 69 - Federaciones: identidad y permisos respetan los límites
+  ---
+  duration_ms: 2.818974
+  type: 'test'
+  ...
+# Subtest: Federaciones: tableros de 30 a 70 por unidad y máximo 8 jugadores
+ok 70 - Federaciones: tableros de 30 a 70 por unidad y máximo 8 jugadores
+  ---
+  duration_ms: 0.897444
+  type: 'test'
+  ...
+# Subtest: Copa federativa con liguilla: doce participantes y grupos configurables
+ok 71 - Copa federativa con liguilla: doce participantes y grupos configurables
+  ---
+  duration_ms: 0.58315
+  type: 'test'
+  ...
+# Subtest: Federaciones: mayoría estricta y espera de cinco minutos
+ok 72 - Federaciones: mayoría estricta y espera de cinco minutos
+  ---
+  duration_ms: 0.436579
+  type: 'test'
+  ...
+# Subtest: Federaciones: inactividad, prestigio y prompts seguros
+ok 73 - Federaciones: inactividad, prestigio y prompts seguros
+  ---
+  duration_ms: 0.355066
+  type: 'test'
+  ...
+# Subtest: prompt respeta 3 cantidades explícitas sin perder formato JSON
+ok 74 - prompt respeta 3 cantidades explícitas sin perder formato JSON
+  ---
+  duration_ms: 3.150144
+  type: 'test'
+  ...
+# Subtest: prompt rechaza sumas de cero y mayores de 500
+ok 75 - prompt rechaza sumas de cero y mayores de 500
+  ---
+  duration_ms: 0.515948
+  type: 'test'
+  ...
+# Subtest: migración de borrado lógico mantiene historial y es reversible
+ok 76 - migración de borrado lógico mantiene historial y es reversible
+  ---
+  duration_ms: 1.536278
+  type: 'test'
+  ...
+# Subtest: feed de preguntas no genera eventos por importación o aprobación
+ok 77 - feed de preguntas no genera eventos por importación o aprobación
+  ---
+  duration_ms: 0.712645
+  type: 'test'
+  ...
+# Subtest: comunicados protegidos y notificaciones duplicadas eliminadas
+ok 78 - comunicados protegidos y notificaciones duplicadas eliminadas
+  ---
+  duration_ms: 0.749942
+  type: 'test'
+  ...
+# Subtest: Socket.IO importa la validación de membresía federativa antes de utilizarla
+ok 79 - Socket.IO importa la validación de membresía federativa antes de utilizarla
+  ---
+  duration_ms: 365.338885
+  type: 'test'
+  ...
+# Subtest: Los controles de federados quedan agrupados, con iconos y estilos de colores distintos
+ok 80 - Los controles de federados quedan agrupados, con iconos y estilos de colores distintos
+  ---
+  duration_ms: 0.932747
+  type: 'test'
+  ...
+# Subtest: estado inicial limita a 8 jugadores y crea 20-35% de casilleros especiales
+ok 81 - estado inicial limita a 8 jugadores y crea 20-35% de casilleros especiales
+  ---
+  duration_ms: 2.802118
+  type: 'test'
+  ...
+# Subtest: solo el jugador del turno puede tirar y el movimiento queda pendiente
+ok 82 - solo el jugador del turno puede tirar y el movimiento queda pendiente
+  ---
+  duration_ms: 0.600255
+  type: 'test'
+  ...
+# Subtest: el video de casillero antecede a la pregunta y conserva el turno
+ok 83 - el video de casillero antecede a la pregunta y conserva el turno
+  ---
+  duration_ms: 0.314575
+  type: 'test'
+  ...
+# Subtest: el último casillero reserva margen extendido para winner.mp4
+ok 84 - el último casillero reserva margen extendido para winner.mp4
+  ---
+  duration_ms: 0.456158
+  type: 'test'
+  ...
+# Subtest: respuesta correcta confirma avance; incorrecta conserva posición
+ok 85 - respuesta correcta confirma avance; incorrecta conserva posición
+  ---
+  duration_ms: 0.604272
+  type: 'test'
+  ...
+# Subtest: la ruleta sólo queda pendiente si acierta y llega al casillero especial
+ok 86 - la ruleta sólo queda pendiente si acierta y llega al casillero especial
+  ---
+  duration_ms: 0.784573
+  type: 'test'
+  ...
+# Subtest: ruleta autoarranca cerca de 4 s y gira exactamente 10 s
+ok 87 - ruleta autoarranca cerca de 4 s y gira exactamente 10 s
+  ---
+  duration_ms: 1.849661
+  type: 'test'
+  ...
+# Subtest: opciones de ruleta ponderadas dependen de la modalidad
+ok 88 - opciones de ruleta ponderadas dependen de la modalidad
+  ---
+  duration_ms: 0.326673
+  type: 'test'
+  ...
+# Subtest: aplicar efecto dirigido excluye a uno mismo, eliminados y finalizados
+ok 89 - aplicar efecto dirigido excluye a uno mismo, eliminados y finalizados
+  ---
+  duration_ms: 1.150917
+  type: 'test'
+  ...
+# Subtest: cada turno recibe token nuevo y un token viejo no puede actuar
+ok 90 - cada turno recibe token nuevo y un token viejo no puede actuar
+  ---
+  duration_ms: 0.675439
+  type: 'test'
+  ...
+# Subtest: abandono en 1v1 da victoria al presente
+ok 91 - abandono en 1v1 da victoria al presente
+  ---
+  duration_ms: 0.477
+  type: 'test'
+  ...
+# Subtest: ruleta: avanzar hasta la meta registra ganador en la misma jugada (dos jugadores)
+ok 92 - ruleta: avanzar hasta la meta registra ganador en la misma jugada (dos jugadores)
+  ---
+  duration_ms: 0.401135
+  type: 'test'
+  ...
+# Subtest: ruleta: llegada a meta en multijugador no exige otro turno y los demás continúan
+ok 93 - ruleta: llegada a meta en multijugador no exige otro turno y los demás continúan
+  ---
+  duration_ms: 0.243477
+  type: 'test'
+  ...
+# Subtest: ruleta: intercambio que llega a meta premia al jugador beneficiado una vez
+ok 94 - ruleta: intercambio que llega a meta premia al jugador beneficiado una vez
+  ---
+  duration_ms: 0.240022
+  type: 'test'
+  ...
+# Subtest: ruleta: si no llega a meta no asigna posiciones finales
+ok 95 - ruleta: si no llega a meta no asigna posiciones finales
+  ---
+  duration_ms: 0.200512
+  type: 'test'
+  ...
+# Subtest: motor independiente, arco limitado por errores propios
+ok 96 - motor independiente, arco limitado por errores propios
+  ---
+  duration_ms: 5.239517
+  type: 'test'
+  ...
+# Subtest: entrada validada y movimiento por servidor
+ok 97 - entrada validada y movimiento por servidor
+  ---
+  duration_ms: 3.597108
+  type: 'test'
+  ...
+# Subtest: abandono conserva orden de eliminación
+ok 98 - abandono conserva orden de eliminación
+  ---
+  duration_ms: 1.229495
+  type: 'test'
+  ...
+# Subtest: tiempo sin power-ups, abandono inferior
+ok 99 - tiempo sin power-ups, abandono inferior
+  ---
+  duration_ms: 3.369845
+  type: 'test'
+  ...
+# Subtest: desconexión acumulada e inmovilidad
+ok 100 - desconexión acumulada e inmovilidad
+  ---
+  duration_ms: 33.923129
+  type: 'test'
+  ...
+# Subtest: muerte súbita sin trivia ni estrellas
+ok 101 - muerte súbita sin trivia ni estrellas
+  ---
+  duration_ms: 0.585023
+  type: 'test'
+  ...
+# Subtest: paquete visual autocontenido, compacto y aislado de la física
+ok 102 - paquete visual autocontenido, compacto y aislado de la física
+  ---
+  duration_ms: 2.720335
+  type: 'test'
+  ...
+# Subtest: neutralizar control conserva secuencia e inmoviliza sin desconexión
+ok 103 - neutralizar control conserva secuencia e inmoviliza sin desconexión
+  ---
+  duration_ms: 0.61631
+  type: 'test'
+  ...
+# Subtest: sin tribunas, roturas ni escombros incluso con rebotes prolongados
+ok 104 - sin tribunas, roturas ni escombros incluso con rebotes prolongados
+  ---
+  duration_ms: 66.612567
+  type: 'test'
+  ...
+# Subtest: rebotes transportan dirección e intensidad visual sin eventos adicionales
+ok 105 - rebotes transportan dirección e intensidad visual sin eventos adicionales
+  ---
+  duration_ms: 24.664409
+  type: 'test'
+  ...
+# Subtest: arco individual limitado
+ok 106 - arco individual limitado
+  ---
+  duration_ms: 2.055251
+  type: 'test'
+  ...
+# Subtest: puntuación por posición y empate exacto
+ok 107 - puntuación por posición y empate exacto
+  ---
+  duration_ms: 0.403489
+  type: 'test'
+  ...
+# Subtest: ausencias no cambian escala
+ok 108 - ausencias no cambian escala
+  ---
+  duration_ms: 0.52339
+  type: 'test'
+  ...
+# Subtest: resultado inválido no se acepta
+ok 109 - resultado inválido no se acepta
+  ---
+  duration_ms: 0.203287
+  type: 'test'
+  ...
+# Subtest: supervivencia conserva posición efectiva
+ok 110 - supervivencia conserva posición efectiva
+  ---
+  duration_ms: 0.325241
+  type: 'test'
+  ...
+# Subtest: tiempo: abandono por debajo de quienes completan
+ok 111 - tiempo: abandono por debajo de quienes completan
+  ---
+  duration_ms: 0.43742
+  type: 'test'
+  ...
+# Subtest: tiempo: abandonos simultáneos y sin trivia
+ok 112 - tiempo: abandonos simultáneos y sin trivia
+  ---
+  duration_ms: 0.258911
+  type: 'test'
+  ...
+# Subtest: desempate: incumplimientos equivalentes
+ok 113 - desempate: incumplimientos equivalentes
+  ---
+  duration_ms: 0.170788
+  type: 'test'
+  ...
+# Subtest: ruleta reduce a cuatro sin duplicados
+ok 114 - ruleta reduce a cuatro sin duplicados
+  ---
+  duration_ms: 0.701829
+  type: 'test'
+  ...
+# Subtest: ELO por pares, normalizado, suma cero
+ok 115 - ELO por pares, normalizado, suma cero
+  ---
+  duration_ms: 0.661829
+  type: 'test'
+  ...
+# Subtest: formatos originales, grupos grandes en 1v1
+ok 116 - formatos originales, grupos grandes en 1v1
+  ---
+  duration_ms: 1.597371
+  type: 'test'
+  ...
+# Subtest: grupos pequeños comparten arena
+ok 117 - grupos pequeños comparten arena
+  ---
+  duration_ms: 0.493224
+  type: 'test'
+  ...
+# Subtest: preguntas diferentes y equivalentes
+ok 118 - preguntas diferentes y equivalentes
+  ---
+  duration_ms: 2.187561
+  type: 'test'
+  ...
+# Subtest: reencuadre de banner: admite coordenadas válidas y rechaza las inválidas
+ok 119 - reencuadre de banner: admite coordenadas válidas y rechaza las inválidas
+  ---
+  duration_ms: 1.306852
+  type: 'test'
+  ...
+# Subtest: guardar posición no destruye la configuración competitiva ni la imagen
+ok 120 - guardar posición no destruye la configuración competitiva ni la imagen
+  ---
+  duration_ms: 0.263618
+  type: 'test'
+  ...
+# Subtest: al cambiar cupos se preserva la identidad del banner existente
+ok 121 - al cambiar cupos se preserva la identidad del banner existente
+  ---
+  duration_ms: 0.843353
+  type: 'test'
+  ...
+# Subtest: subida de banner inicia con posición centrada y sólo modifica datos visuales
+ok 122 - subida de banner inicia con posición centrada y sólo modifica datos visuales
+  ---
+  duration_ms: 0.174804
+  type: 'test'
+  ...
+# Subtest: API: sólo organizador puede guardar posición y subir imágenes
+ok 123 - API: sólo organizador puede guardar posición y subir imágenes
+  ---
+  duration_ms: 1.899466
+  type: 'test'
+  ...
+# Subtest: Estadísticas: primera fila de cuatro, segunda de tres, en el orden acordado
+ok 124 - Estadísticas: primera fila de cuatro, segunda de tres, en el orden acordado
+  ---
+  duration_ms: 0.692615
+  type: 'test'
+  ...
+# Subtest: KPIs: esquina inferior derecha, valor +5px y columna completa en celular
+ok 125 - KPIs: esquina inferior derecha, valor +5px y columna completa en celular
+  ---
+  duration_ms: 0.553966
+  type: 'test'
+  ...
+# Subtest: palmarés: orden por títulos, luego finales, luego victorias
+ok 126 - palmarés: orden por títulos, luego finales, luego victorias
+  ---
+  duration_ms: 2.297026
+  type: 'test'
+  ...
+# Subtest: sin avisos duplicados; logros individuales mantienen filtro federativo
+ok 127 - sin avisos duplicados; logros individuales mantienen filtro federativo
+  ---
+  duration_ms: 1.976883
+  type: 'test'
+  ...
+# Subtest: layout: chat debajo y formato KPI y tabs negros
+ok 128 - layout: chat debajo y formato KPI y tabs negros
+  ---
+  duration_ms: 10.428667
+  type: 'test'
+  ...
+# Subtest: inicio de cuatro participantes exige tres presentes; 50% no alcanza
+ok 129 - inicio de cuatro participantes exige tres presentes; 50% no alcanza
+  ---
+  duration_ms: 1.635959
+  type: 'test'
+  ...
+# Subtest: quórum en tablero 1v1 requiere ambos, en tablero de ocho requiere cinco
+ok 130 - quórum en tablero 1v1 requiere ambos, en tablero de ocho requiere cinco
+  ---
+  duration_ms: 0.294814
+  type: 'test'
+  ...
+# Subtest: no se entrega turno a jugadores temporalmente desconectados
+ok 131 - no se entrega turno a jugadores temporalmente desconectados
+  ---
+  duration_ms: 0.952347
+  type: 'test'
+  ...
+# Subtest: si nadie está conectado no finaliza la partida ni inventa ganadores
+ok 132 - si nadie está conectado no finaliza la partida ni inventa ganadores
+  ---
+  duration_ms: 0.495127
+  type: 'test'
+  ...
+# Subtest: un banco de preguntas sin imágenes sigue funcionando
+ok 133 - un banco de preguntas sin imágenes sigue funcionando
+  ---
+  duration_ms: 1.245509
+  type: 'test'
+  ...
+# Subtest: las ilustraciones siguen a su opción tras mezclar respuestas
+ok 134 - las ilustraciones siguen a su opción tras mezclar respuestas
+  ---
+  duration_ms: 0.461476
+  type: 'test'
+  ...
+# Subtest: se rechazan URLs peligrosas en imágenes y se limitan a 4 respuestas
+ok 135 - se rechazan URLs peligrosas en imágenes y se limitan a 4 respuestas
+  ---
+  duration_ms: 0.56969
+  type: 'test'
+  ...
+# Subtest: subidas de imágenes rechazan contenido de tipo falso
+ok 136 - subidas de imágenes rechazan contenido de tipo falso
+  ---
+  duration_ms: 0.677653
+  type: 'test'
+  ...
+# Subtest: cada edición repetida de un torneo federativo aumenta su temporada
+ok 137 - cada edición repetida de un torneo federativo aumenta su temporada
+  ---
+  duration_ms: 0.229116
+  type: 'test'
+  ...
+# Subtest: la migración agrega medios y metadatos sin reconstruir otras tablas
+ok 138 - la migración agrega medios y metadatos sin reconstruir otras tablas
+  ---
+  duration_ms: 0.269827
+  type: 'test'
+  ...
+# Subtest: la política de moderación tiene versión y secciones para nombres, chat y aplicación
+ok 139 - la política de moderación tiene versión y secciones para nombres, chat y aplicación
+  ---
+  duration_ms: 1.018027
+  type: 'test'
+  ...
+# Subtest: modo Ankara conserva la distribución 35/35/30
+ok 140 - modo Ankara conserva la distribución 35/35/30
+  ---
+  duration_ms: 1.083995
+  type: 'test'
+  ...
+# Subtest: selector por déficit aproxima cuotas a lo largo de una secuencia
+ok 141 - selector por déficit aproxima cuotas a lo largo de una secuencia
+  ---
+  duration_ms: 0.341054
+  type: 'test'
+  ...
+# Subtest: modos inválidos vuelven a Ankara
+ok 142 - modos inválidos vuelven a Ankara
+  ---
+  duration_ms: 0.125269
+  type: 'test'
+  ...
+# Subtest: inferTier detecta competiciones populares y nicho
+ok 143 - inferTier detecta competiciones populares y nicho
+  ---
+  duration_ms: 0.162345
+  type: 'test'
+  ...
+# Subtest: only subscriber disables INFO readiness check; publisher and workers retain it
+ok 144 - only subscriber disables INFO readiness check; publisher and workers retain it
+  ---
+  duration_ms: 2.675577
+  type: 'test'
+  ...
+# Subtest: adapter clients use dedicated connections and both must be ready
+ok 145 - adapter clients use dedicated connections and both must be ready
+  ---
+  duration_ms: 5.933594
+  type: 'test'
+  ...
+# Subtest: a startup connection failure closes both clients
+ok 146 - a startup connection failure closes both clients
+  ---
+  duration_ms: 0.79493
+  type: 'test'
+  ...
+# Subtest: startup timeout closes both clients rather than hanging indefinitely
+ok 147 - startup timeout closes both clients rather than hanging indefinitely
+  ---
+  duration_ms: 10.932327
+  type: 'test'
+  ...
+# Subtest: desempata por puntos, luego victorias y luego diferencia de respuestas
+ok 148 - desempata por puntos, luego victorias y luego diferencia de respuestas
+  ---
+  duration_ms: 1.603239
+  type: 'test'
+  ...
+# Subtest: un empate exacto se resuelve por el orden real de la partida definitoria
+ok 149 - un empate exacto se resuelve por el orden real de la partida definitoria
+  ---
+  duration_ms: 0.224098
+  type: 'test'
+  ...
+# Subtest: detecta solamente grupos con empate exacto
+ok 150 - detecta solamente grupos con empate exacto
+  ---
+  duration_ms: 0.355727
+  type: 'test'
+  ...
+# Subtest: serializa las columnas públicas de tabla
+ok 151 - serializa las columnas públicas de tabla
+  ---
+  duration_ms: 0.197708
+  type: 'test'
+  ...
+# Subtest: hasta 8 empatados juegan todos sin corte ELO
+ok 152 - hasta 8 empatados juegan todos sin corte ELO
+  ---
+  duration_ms: 1.499462
+  type: 'test'
+  ...
+# Subtest: más de 8 con corte inequívoco usa los 8 mejores sólo para acceso
+ok 153 - más de 8 con corte inequívoco usa los 8 mejores sólo para acceso
+  ---
+  duration_ms: 0.386093
+  type: 'test'
+  ...
+# Subtest: empate ELO en corte excluye bloque si quedan suficientes jugadores
+ok 154 - empate ELO en corte excluye bloque si quedan suficientes jugadores
+  ---
+  duration_ms: 0.15237
+  type: 'test'
+  ...
+# Subtest: contingencia activa ronda previa cuando las plazas superan a los claros
+ok 155 - contingencia activa ronda previa cuando las plazas superan a los claros
+  ---
+  duration_ms: 0.147453
+  type: 'test'
+  ...
+# Subtest: empate absoluto de 16 se divide en tableros previos
+ok 156 - empate absoluto de 16 se divide en tableros previos
+  ---
+  duration_ms: 0.346623
+  type: 'test'
+  ...
+# Subtest: sin actividad se puede editar y eliminar
+ok 157 - sin actividad se puede editar y eliminar
+  ---
+  duration_ms: 0.882392
+  type: 'test'
+  ...
+# Subtest: partida activa bloquea edición, eliminación y suspensión
+ok 158 - partida activa bloquea edición, eliminación y suspensión
+  ---
+  duration_ms: 0.177027
+  type: 'test'
+  ...
+# Subtest: con partidos jugados sólo se puede suspender
+ok 159 - con partidos jugados sólo se puede suspender
+  ---
+  duration_ms: 0.105109
+  type: 'test'
+  ...
+# Subtest: latestActivity devuelve la fecha más reciente
+ok 160 - latestActivity devuelve la fecha más reciente
+  ---
+  duration_ms: 0.827198
+  type: 'test'
+  ...
+# Subtest: tablero acepta todos los enteros de 30 a 70
+ok 161 - tablero acepta todos los enteros de 30 a 70
+  ---
+  duration_ms: 0.89492
+  type: 'test'
+  ...
+# Subtest: round robin cubre cada par una vez
+ok 162 - round robin cubre cada par una vez
+  ---
+  duration_ms: 0.385572
+  type: 'test'
+  ...
+# Subtest: liga 1v1 admite 4 a 30
+ok 163 - liga 1v1 admite 4 a 30
+  ---
+  duration_ms: 0.522759
+  type: 'test'
+  ...
+# Subtest: tablero compartido exige 4-8 y mínimo tres fechas
+ok 164 - tablero compartido exige 4-8 y mínimo tres fechas
+  ---
+  duration_ms: 0.207893
+  type: 'test'
+  ...
+# Subtest: puntos multijugador son n-posicion
+ok 165 - puntos multijugador son n-posicion
+  ---
+  duration_ms: 0.727989
+  type: 'test'
+  ...
+# Subtest: copas directas sólo 4/8/16/32/64 sin preliminares
+ok 166 - copas directas sólo 4/8/16/32/64 sin preliminares
+  ---
+  duration_ms: 1.67679
+  type: 'test'
+  ...
+# Subtest: nuevos formatos de liguilla son válidos
+ok 167 - nuevos formatos de liguilla son válidos
+  ---
+  duration_ms: 1.637551
+  type: 'test'
+  ...
+# Subtest: grupos compartidos sólo hasta 8 integrantes y mínimo 3 fechas
+ok 168 - grupos compartidos sólo hasta 8 integrantes y mínimo 3 fechas
+  ---
+  duration_ms: 0.446504
+  type: 'test'
+  ...
+# Subtest: formato especial de 4 crea un grupo y una final entre los dos clasificados
+ok 169 - formato especial de 4 crea un grupo y una final entre los dos clasificados
+  ---
+  duration_ms: 0.379693
+  type: 'test'
+  ...
+1..169
+# tests 169
+# suites 0
+# pass 169
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1497.830707

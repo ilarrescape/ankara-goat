@@ -488,7 +488,7 @@ function draw(){
 }
 let netRtt=80,rttMeasured=false,nextInputAt=0,frameCount=0;
 const timeline=ArenaMotion.createTimeline({delayTicks:2});
-const predictor=ArenaInputPrediction.create(),scenePredictor=ArenaScenePrediction.create();let visualPlayers=null,lastRenderedBall=null;
+const predictor=ArenaInputPrediction.create(),scenePredictor=ArenaScenePrediction.create(),remotePresentation=ArenaScenePrediction.createRemotePresentation();let visualPlayers=null,lastRenderedBall=null;
 let lastVisualTick=-1,lastServeId=null,frameGeometry=null,pendingEffects=[];
 function currentInput(){
  const dx=Number(Boolean(keys.arrowright||keys.d))-Number(Boolean(keys.arrowleft||keys.a)),dy=Number(Boolean(keys.arrowdown||keys.s))-Number(Boolean(keys.arrowup||keys.w));
@@ -537,9 +537,10 @@ function loop(t){
   updateFromFrame(authority);visualPlayers=null;
   if(scene){
    const smooth=predictor.sample({player:players[own],dt,walls,input:currentInput(),ageMs:age});
-   visualPlayers=scene.players.map((p,i)=>i===own?ArenaScenePrediction.smoothAwayFromContact(p,smooth,scene.ball,walls):p);
+   visualPlayers=remotePresentation.sample({scene,index:own,walls,dt,ageMs:age,serveId:authority.s});
+   visualPlayers[own]=ArenaScenePrediction.smoothAwayFromContact(scene.players[own],smooth,scene.ball,walls);
    Object.assign(ball,scene.ball);serveDelay=scene.serve;
-  }
+  }else remotePresentation.clear();
   // Never join two incompatible speculative paths with a trail across a paddle.
   if(lastRenderedBall&&(lastRenderedBall.s!==authority.s||Math.hypot(lastRenderedBall.x-ball.x,lastRenderedBall.y-ball.y)>Math.max(24,1100*dt+8)))ballTrail=[];
   lastRenderedBall={x:ball.x,y:ball.y,s:authority.s};
@@ -649,7 +650,7 @@ let onlineMe=null,onlineMode='survival',onlineSeq=0,matchReady=false;
 const params=new URLSearchParams(location.search),onlineCode=params.get('code'),onlineMatch=params.get('match');
 const onlineToken=localStorage.getItem('arena_mode')==='guest'?localStorage.getItem('arena_guest'):localStorage.getItem('ankara_token')||localStorage.getItem('arena_guest');
 const crestCache=new Map();function crestImage(url){if(!url||!/^https?:\/\/|^\/(?!\/)/i.test(url))return null;if(!crestCache.has(url)){const im=new Image();im.src=url;crestCache.set(url,im);}return crestCache.get(url);}
-const friendly=params.get('friendly')==='1';const resultLobbyUrl='/ironarena/tournaments.html?code='+encodeURIComponent(onlineCode||'')+'&v=20261207-6';
+const friendly=params.get('friendly')==='1';const resultLobbyUrl='/ironarena/tournaments.html?code='+encodeURIComponent(onlineCode||'')+'&v=20261207-8';
 $('return-tournament').textContent=friendly?'← Sala amistosa':'← Torneo';$('return-tournament').href=resultLobbyUrl+'&stay='+encodeURIComponent(onlineMatch||'');
 $('settings-toggle').onclick=()=>{const panel=$('match-settings');panel.hidden=!panel.hidden;$('settings-toggle').setAttribute('aria-expanded',String(!panel.hidden));};
 $('render-quality').value=['auto','high','low'].includes(quality)?quality:'low';$('render-quality').onchange=e=>{quality=e.target.value;localStorage.setItem('ironarena_render_quality_v32',quality);staticKey='';};
@@ -661,7 +662,7 @@ let scoreboardKey='',resultShown=false,uiTick=-1;
 const onlineSocket=io('/arena',{transports:['websocket'],auth:{token:onlineToken}});
 const report=r=>{if(!r.ok)setStatus(r.error||'No se pudo realizar la acción');};
 function resetTimeline(s){
- timeline.clear();predictor.clear();scenePredictor.clear();visualPlayers=null;lastRenderedBall=null;pendingEffects=[];lastVisualTick=-1;lastServeId=null;uiTick=-1;ballTrail=[];sparks=[];
+ timeline.clear();predictor.clear();scenePredictor.clear();remotePresentation.clear();visualPlayers=null;lastRenderedBall=null;pendingEffects=[];lastVisualTick=-1;lastServeId=null;uiTick=-1;ballTrail=[];sparks=[];
  frameGeometry=s.players;players=s.players.map(p=>({...p}));s.walls.forEach((w,i)=>walls[i].owner=w.owner);onlineMode=s.mode;
  scoreboardKey='';geometryKey='';staticKey='';timeline.push([ArenaMotion.fromState(s)],performance.now());
 }
@@ -672,7 +673,7 @@ onlineSocket.on('connect',()=>{
   onlineSocket.emit('match',{matchId:onlineMatch,protocol:4},m=>{if(!m.ok){report(m);return;}if(m.protocol!==4){setStatus('El servidor todavía utiliza una versión anterior. Actualizá el backend y recargá.');return;}onlineMe=m.me;quit.disabled=!onlineMe;if(m.state)resetTimeline(m.state);matchReady=true;sendInput();setStatus(onlineMe?'Conectado · controlá tu ficha':'Modo espectador');});
  });
 });
-onlineSocket.on('connect_error',e=>setStatus(e.message));onlineSocket.on('disconnect',()=>{matchReady=false;predictor.clear();scenePredictor.clear();visualPlayers=null;lastRenderedBall=null;keys={};mouse.active=false;pendingEffects=[];setStatus('Conexión perdida. Intentando recuperar…');});
+onlineSocket.on('connect_error',e=>setStatus(e.message));onlineSocket.on('disconnect',()=>{matchReady=false;predictor.clear();scenePredictor.clear();remotePresentation.clear();visualPlayers=null;lastRenderedBall=null;keys={};mouse.active=false;pendingEffects=[];setStatus('Conexión perdida. Intentando recuperar…');});
 function queueEffects(events){if(document.hidden||!matchReady||!Array.isArray(events))return;pendingEffects.push(...events.filter(e=>['impact','powerup'].includes(e.type)));pendingEffects.sort((a,b)=>a.tick-b.tick);if(pendingEffects.length>128)pendingEffects.splice(0,pendingEffects.length-128);}
 onlineSocket.on('frames',(batch,events)=>{if(matchReady&&Array.isArray(batch)){const now=performance.now();timeline.push(batch,now);reconcileInput(now);queueEffects(events);}});
 onlineSocket.on('effects',queueEffects);
