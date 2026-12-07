@@ -44,6 +44,7 @@ function create(){
    const pos=M.allowedPosition(player,{x:pred.x+offset.x,y:pred.y+offset.y},walls);
    return {...player,...pos};
   },
+  commands(){return pending.slice();},
   stats(now){return {pending:pending.length,ack,ackMs:lastAckMs,ackAgeMs:lastAckAt===null?null:now-lastAckAt,overflow};}
  };
 }

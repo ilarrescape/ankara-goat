@@ -1,0 +1,41 @@
+{
+  "collisions": [
+    {
+      "min": 30.25179620034544,
+      "hit": true,
+      "movement": 87.69
+    },
+    {
+      "min": 30.440503296130515,
+      "hit": true,
+      "movement": 64.81793578940939
+    }
+  ]
+}
+{
+  "browser_mock": [
+    {
+      "first": 60.799999999813735,
+      "displacement": 50,
+      "backward": 0,
+      "inputs": 36
+    },
+    {
+      "first": 11.100000000558794,
+      "displacement": 50,
+      "backward": 0,
+      "inputs": 22
+    }
+  ],
+  "mouse": [
+    {
+      "first": 12.600000000558794,
+      "displacement": 88
+    },
+    {
+      "first": 12.200000000186265,
+      "displacement": 88
+    }
+  ],
+  "errors": []
+}

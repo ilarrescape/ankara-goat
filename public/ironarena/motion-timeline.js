@@ -18,11 +18,12 @@
   return {...a,t:lerp(a.t,b.t,t),b:nextBall,p:a.p.map((p,i)=>{const q=b.p[i];return q&&p[2]&&q[2]?[lerp(p[0],q[0],t),lerp(p[1],q[1],t),...p.slice(2)]:p;})};
  }
  function createTimeline({delayTicks=5,maxFrames=48}={}){
-  let frames=[],arrival=0,cursor=null,lastSample=null,jitter=0,delay=delayTicks;
+  let frames=[],prior=null,arrival=0,cursor=null,lastSample=null,jitter=0,delay=delayTicks;
   return {
-   clear(){frames=[];arrival=0;cursor=null;lastSample=null;jitter=0;delay=delayTicks;},
-   push(batch,now){const previous=frames.at(-1);let accepted=false;for(const f of batch){if(!Number.isSafeInteger(f.t)||!Array.isArray(f.b)||!Array.isArray(f.p))continue;if(frames.length&&f.t<=frames.at(-1).t){if(f.t===frames.at(-1).t&&f.z)frames[frames.length-1]=f;continue;}frames.push(f);accepted=true;}if(accepted){if(previous&&frames.at(-1).t>previous.t){const ideal=(frames.at(-1).t-previous.t)*1000/60;const variation=Math.abs(now-arrival-ideal);jitter=jitter*.9+Math.min(150,variation)*.1;delay=Math.max(delayTicks,Math.min(6,delayTicks+jitter*.06));}arrival=now;if(frames.length>maxFrames)frames.splice(0,frames.length-maxFrames);}},
+   clear(){frames=[];prior=null;arrival=0;cursor=null;lastSample=null;jitter=0;delay=delayTicks;},
+   push(batch,now){const previous=frames.at(-1);let accepted=false;for(const f of batch){if(!Number.isSafeInteger(f.t)||!Array.isArray(f.b)||!Array.isArray(f.p))continue;if(frames.length&&f.t<=frames.at(-1).t){if(f.t===frames.at(-1).t&&f.z)frames[frames.length-1]=f;continue;}prior=frames.at(-1)||null;frames.push(f);accepted=true;}if(accepted){if(previous&&frames.at(-1).t>previous.t){const ideal=(frames.at(-1).t-previous.t)*1000/60;const variation=Math.abs(now-arrival-ideal);jitter=jitter*.9+Math.min(150,variation)*.1;delay=Math.max(delayTicks,Math.min(6,delayTicks+jitter*.06));}arrival=now;if(frames.length>maxFrames)frames.splice(0,frames.length-maxFrames);}},
    latest(){return frames.at(-1);},
+   previous(){return prior;},
    age(now){return frames.length?Math.max(0,now-arrival):Infinity;},
    sample(now){if(!frames.length)return null;const newest=frames.at(-1),first=frames[0];const target=Math.max(first.t,Math.min(newest.t,newest.t-delay+Math.max(0,now-arrival)*.06));if(cursor===null||cursor<first.t||target-cursor>15){cursor=target;}else{const dt=Math.max(0,now-(lastSample??now))*.06;const rate=Math.max(.85,Math.min(1.15,1+(target-cursor-dt)*.12));cursor=Math.max(cursor,Math.min(newest.t,cursor+dt*rate));}lastSample=now;while(frames.length>2&&frames[1].t<=cursor)frames.shift();const a=frames[0],b=frames[1];if(!b||cursor>=b.t)return b||a;return interpolate(a,b,(cursor-a.t)/(b.t-a.t));}
   };

@@ -2,7 +2,8 @@
 // Física portada del IronArena V31 suministrado: geometría, colisiones y estrellas (sin tribunas ni escombros).
 // Instancia sin DOM. El transporte de red y la persistencia se implementan aparte.
 const { randomInt } = require('node:crypto');
-const {sweptCircleTime}=require('./arenaCollision');
+const BallPhysics=require('../../public/ironarena/arena-ball-physics');
+const {sweptCircleTime}=BallPhysics;
 const {allowedPosition,movePosition}=require('../../public/ironarena/arena-movement');
 const {goalSize,scoreMatch,timedGroups,survivalGroups}=require('../services/ironArenaRules');
 function createArena({participants,mode='survival',durationSeconds=180,lives=5,powerUps=false,goalConfig={},trivia=false,randomInteger=randomInt}={}){
@@ -18,7 +19,7 @@ function createArena({participants,mode='survival',durationSeconds=180,lives=5,p
  // El mismo evento cosmético de audio transporta el impacto visual; sin mensajes extra.
  const playBounceSound=(kind,speed,nx,ny,shakeSpeed)=>emit('impact',{kind,speed,nx:Math.round(nx*1000)/1000,ny:Math.round(ny*1000)/1000,shakeSpeed:Math.round(shakeSpeed)});
 const C={x:450,y:355},R=345,COLS=['#68deff','#ff6896','#ffd060','#bd99ff'],NAMES=['P1','P2','P3','P4'];
-const BALL_R=9,STRIKER_R=21,SPRING_BOOST=1.16,MAX_BALL_SPEED=1100;
+const {BALL_R,STRIKER_R}=BallPhysics;
 // Volvemos al esquema rectangular de las primeras versiones: un área prohibida
 // centrada frente a cada arco, con profundidad fija y borde sutil de color.
 const verts=Array.from({length:8},(_,i)=>{let a=-Math.PI*5/8+i*Math.PI/4;return{x:C.x+R*Math.cos(a),y:C.y+R*Math.sin(a)};});
@@ -88,12 +89,7 @@ function bounceWall(w){
  const p=w.owner>=0?players[w.owner]:null;
  const isSpring=!p||!p.alive;
  if(dot<0){playBounceSound('wall',-dot*(isSpring?1.08:1),w.nx,w.ny,-dot*(isSpring?1.12:1));}
- if(dot<0){ball.vx-=2*dot*w.nx;ball.vy-=2*dot*w.ny;}
- if(isSpring){
-  const speed=Math.min(MAX_BALL_SPEED,Math.hypot(ball.vx,ball.vy)*SPRING_BOOST);
-  const magnitude=Math.hypot(ball.vx,ball.vy)||1;
-  ball.vx=ball.vx/magnitude*speed;ball.vy=ball.vy/magnitude*speed;
- }
+ BallPhysics.reflectWall(ball,w,isSpring);
 }
 function containBall(){
  for(let n=0;n<5;n++){
@@ -124,57 +120,9 @@ function containBall(){
 // Both players and ball advance on the same continuous interval. A collision
 // is resolved at its time of impact, before a later wall/goal/striker contact.
 function advanceBall(dt,motion){
- let remaining=dt,elapsedInTick=0;
- const touch=BALL_R+STRIKER_R;
- for(let collision=0;collision<24&&remaining>1e-7;collision++){
-  let first=null;
-  const consider=(t,type,extra)=>{if(t!==null&&t<=remaining+1e-7&&(!first||t<first.t))first={t:Math.max(0,t),type,...extra};};
-  for(const w of walls){
-   const vn=ball.vx*w.nx+ball.vy*w.ny;
-   if(vn>=-1e-7)continue;
-   const distance=wallDistance(ball,w),tWall=Math.max(0,(distance-BALL_R)/-vn);
-   if(tWall>remaining+1e-7)continue;
-   const tGoal=Math.max(0,distance/-vn);
-   const open=distance>=-.1&&goalSafeAt(w,{x:ball.x+ball.vx*tWall,y:ball.y+ball.vy*tWall})&&goalSafeAt(w,{x:ball.x+ball.vx*tGoal,y:ball.y+ball.vy*tGoal});
-   consider(open?tGoal:tWall,open?'goal':'wall',{wall:w});
-  }
-  for(const m of motion){
-   if(!m.p.alive)continue;
-   const x=m.x+m.vx*elapsedInTick,y=m.y+m.vy*elapsedInTick;
-   consider(sweptCircleTime(ball.x-x,ball.y-y,ball.vx-m.vx,ball.vy-m.vy,touch,remaining),'paddle',{m});
-  }
-  if(star)consider(sweptCircleTime(ball.x-star.x,ball.y-star.y,ball.vx,ball.vy,BALL_R+star.radius,remaining),'star',{});
-  const t=first?first.t:remaining;
-  ball.x+=ball.vx*t;ball.y+=ball.vy*t;remaining-=t;elapsedInTick+=t;
-  if(!first)break;
-  if(first.type==='goal'){scoreGoal(first.wall.owner);return true;}
-  if(first.type==='star'){star=null;if(lastTouch!==null&&players[lastTouch]?.alive){for(const m of motion){m.p.x=m.x+m.vx*elapsedInTick;m.p.y=m.y+m.vy*elapsedInTick;}openRoulette(lastTouch);remaining=0;break;}continue;}
-  if(first.type==='wall'){
-   const w=first.wall,d=wallDistance(ball,w);ball.x+=w.nx*(BALL_R+.2-d);ball.y+=w.ny*(BALL_R+.2-d);bounceWall(w);
-  }else{
-   const m=first.m,x=m.x+m.vx*elapsedInTick,y=m.y+m.vy*elapsedInTick;
-   const dx=ball.x-x,dy=ball.y-y,d=Math.hypot(dx,dy);
-   const nx=d>.0001?dx/d:1,ny=d>.0001?dy/d:0;
-   ball.x=x+nx*(touch+.15);ball.y=y+ny*(touch+.15);
-   const relative=(ball.vx-m.vx)*nx+(ball.vy-m.vy)*ny;
-   if(relative<0){
-    playBounceSound('paddle',Math.max(180,-relative),nx,ny,-relative*1.12);
-    // Reflect in the paddle frame, keeping a separating normal velocity even
-    // when a moving paddle catches the ball from behind.
-    let vx=ball.vx-2*relative*nx+nx*75,vy=ball.vy-2*relative*ny+ny*75;
-    const speed=clamp(Math.hypot(ball.vx,ball.vy)*1.025,310,590);
-    const mag=Math.hypot(vx,vy)||1;vx=vx/mag*speed;vy=vy/mag*speed;
-    const normal=vx*nx+vy*ny,minimum=Math.max(80,m.vx*nx+m.vy*ny+35);
-    if(normal<minimum){vx+=(minimum-normal)*nx;vy+=(minimum-normal)*ny;}
-    const capped=Math.hypot(vx,vy);if(capped>MAX_BALL_SPEED){vx*=MAX_BALL_SPEED/capped;vy*=MAX_BALL_SPEED/capped;}
-    ball.vx=vx;ball.vy=vy;lastTouch=m.p.id;
-   }
-  }
-  ballPath.push([elapsedInTick/dt,ball.x,ball.y]);
- }
- if(remaining>1e-7)return false;
- if(containBall())return true;
- return clearOfPaddles(ball,-.03);
+ return BallPhysics.advanceBall({dt,motion,ball,walls,star,goalSafeAt,bounceWall,scoreGoal,containBall,clearOfPaddles,ballPath,
+ onStar(elapsed,motion){star=null;if(lastTouch===null||!players[lastTouch]?.alive)return false;for(const m of motion){m.p.x=m.x+m.vx*elapsed;m.p.y=m.y+m.vy*elapsed;}openRoulette(lastTouch);return true;},
+ onPaddle(m,speed,nx,ny){playBounceSound('paddle',Math.max(180,speed),nx,ny,speed*1.12);lastTouch=m.p.id;}});
 }
 function physics(dt){
  if(!playing)return;

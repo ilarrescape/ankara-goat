@@ -411,7 +411,7 @@ function drawSceneObjects(){
  const now=performance.now();
  if(star){const v=proj(star.x,star.y,43+Math.sin(now/220)*7);ctx.save();ctx.translate(v.x,v.y);ctx.rotate(now/720);ctx.shadowColor='#ffdb64';ctx.shadowBlur=lowFx()?0:14;ctx.fillStyle='#ffe17a';ctx.strokeStyle='#fff4cf';ctx.lineWidth=2;ctx.beginPath();for(let j=0;j<10;j++){let a=j*Math.PI/5-Math.PI/2,rr=j%2?9:23;j?ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):ctx.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);}ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();circle3(star.x,star.y,20,1,'#ffc85122',null,1,0);}
  // Ordenar por profundidad permite dibujar bien los drones entre sí.
- for(const p of players.map(p=>localVisual?.identity===p.identity?localVisual:p).filter(p=>p.alive).sort((a,b)=>proj(a.x,a.y).y-proj(b.x,b.y).y)){
+ for(const p of (visualPlayers||players).filter(p=>p.alive).sort((a,b)=>proj(a.x,a.y).y-proj(b.x,b.y).y)){
   circle3(p.x+5,p.y+7,STRIKER_R+4,2,'#00000055',null,1,0);
   drawPaddle(p);
   const q=proj(p.x,p.y,32);ctx.save();ctx.font='900 15px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e9fbff';ctx.shadowColor=p.color;ctx.shadowBlur=0;const im=crestImage(p.crestUrl);if(im?.complete&&im.naturalWidth){ctx.save();ctx.beginPath();ctx.arc(q.x,q.y,13,0,Math.PI*2);ctx.clip();ctx.drawImage(im,q.x-13,q.y-13,26,26);ctx.restore();}else ctx.fillText(p.crest||String(p.id+1),q.x,q.y);ctx.restore();
@@ -488,7 +488,7 @@ function draw(){
 }
 let netRtt=80,rttMeasured=false,nextInputAt=0,frameCount=0;
 const timeline=ArenaMotion.createTimeline({delayTicks:2});
-const predictor=ArenaInputPrediction.create();let localVisual=null;
+const predictor=ArenaInputPrediction.create(),scenePredictor=ArenaScenePrediction.create();let visualPlayers=null,lastRenderedBall=null;
 let lastVisualTick=-1,lastServeId=null,frameGeometry=null,pendingEffects=[];
 function currentInput(){
  const dx=Number(Boolean(keys.arrowright||keys.d))-Number(Boolean(keys.arrowleft||keys.a)),dy=Number(Boolean(keys.arrowdown||keys.s))-Number(Boolean(keys.arrowup||keys.w));
@@ -531,10 +531,19 @@ function loop(t){
  if(frame&&frameGeometry){
   if(frame.s!==lastServeId){lastServeId=frame.s;ballTrail=[];}
   const previousTick=lastVisualTick;lastVisualTick=frame.t;
-  updateFromFrame(frame);
-  const own=players.findIndex(p=>p.identity===onlineMe),latest=timeline.latest();
-  localVisual=own<0||!matchReady||!onlineSocket.connected?null:predictor.sample({player:players[own],dt,walls,input:currentInput(),ageMs:timeline.age(t)});
-  while(pendingEffects.length&&pendingEffects[0].tick<=frame.t){const e=pendingEffects.shift();if(frame.t-e.tick<18){if(e.type==='impact'){if(Number.isFinite(e.nx)&&Number.isFinite(e.ny)&&Number.isFinite(e.shakeSpeed))triggerPlatformShake(e.shakeSpeed,e.nx,e.ny);playBounceSound(e.kind,e.speed);if(focused&&!lowFx())spawnImpactSparks(ball.x,ball.y,e.nx,e.ny,e.speed,e.kind==='paddle');}else if(e.type==='powerup')setStatus('Ruleta: '+(players.find(p=>p.identity===e.target)?.label||'Jugador')+' '+(e.delta>0?'+':'')+e.delta+' vidas');}}
+  const own=players.findIndex(p=>p.identity===onlineMe),latest=timeline.latest(),age=timeline.age(t);
+  const scene=own<0||!matchReady||!onlineSocket.connected?null:scenePredictor.sample({frame:latest,previous:timeline.previous(),geometry:frameGeometry,index:own,walls,pending:predictor.commands(),ageMs:age});
+  const authority=scene?latest:frame;
+  updateFromFrame(authority);visualPlayers=null;
+  if(scene){
+   const smooth=predictor.sample({player:players[own],dt,walls,input:currentInput(),ageMs:age});
+   visualPlayers=scene.players.map((p,i)=>i===own?ArenaScenePrediction.smoothAwayFromContact(p,smooth,scene.ball,walls):p);
+   Object.assign(ball,scene.ball);serveDelay=scene.serve;
+  }
+  // Never join two incompatible speculative paths with a trail across a paddle.
+  if(lastRenderedBall&&(lastRenderedBall.s!==authority.s||Math.hypot(lastRenderedBall.x-ball.x,lastRenderedBall.y-ball.y)>Math.max(24,1100*dt+8)))ballTrail=[];
+  lastRenderedBall={x:ball.x,y:ball.y,s:authority.s};
+  while(pendingEffects.length&&pendingEffects[0].tick<=authority.t){const e=pendingEffects.shift();if(authority.t-e.tick<18){if(e.type==='impact'){if(Number.isFinite(e.nx)&&Number.isFinite(e.ny)&&Number.isFinite(e.shakeSpeed))triggerPlatformShake(e.shakeSpeed,e.nx,e.ny);playBounceSound(e.kind,e.speed);if(focused&&!lowFx())spawnImpactSparks(ball.x,ball.y,e.nx,e.ny,e.speed,e.kind==='paddle');}else if(e.type==='powerup')setStatus('Ruleta: '+(players.find(p=>p.identity===e.target)?.label||'Jugador')+' '+(e.delta>0?'+':'')+e.delta+' vidas');}}
   if(frame.t!==previousTick&&playing&&serveDelay<=0){if(frameCount++%2===0){updateBallTrail(dt);if(lowFx()&&ballTrail.length>8)ballTrail.splice(0,ballTrail.length-8);}}else if(!playing||serveDelay>0)fadeBallTrail();
   updatePlatformShake(dt);draw();
  }
@@ -652,7 +661,7 @@ let scoreboardKey='',resultShown=false,uiTick=-1;
 const onlineSocket=io('/arena',{transports:['websocket'],auth:{token:onlineToken}});
 const report=r=>{if(!r.ok)setStatus(r.error||'No se pudo realizar la acción');};
 function resetTimeline(s){
- timeline.clear();predictor.clear();localVisual=null;pendingEffects=[];lastVisualTick=-1;lastServeId=null;uiTick=-1;ballTrail=[];sparks=[];
+ timeline.clear();predictor.clear();scenePredictor.clear();visualPlayers=null;lastRenderedBall=null;pendingEffects=[];lastVisualTick=-1;lastServeId=null;uiTick=-1;ballTrail=[];sparks=[];
  frameGeometry=s.players;players=s.players.map(p=>({...p}));s.walls.forEach((w,i)=>walls[i].owner=w.owner);onlineMode=s.mode;
  scoreboardKey='';geometryKey='';staticKey='';timeline.push([ArenaMotion.fromState(s)],performance.now());
 }
@@ -663,7 +672,7 @@ onlineSocket.on('connect',()=>{
   onlineSocket.emit('match',{matchId:onlineMatch,protocol:4},m=>{if(!m.ok){report(m);return;}if(m.protocol!==4){setStatus('El servidor todavía utiliza una versión anterior. Actualizá el backend y recargá.');return;}onlineMe=m.me;quit.disabled=!onlineMe;if(m.state)resetTimeline(m.state);matchReady=true;sendInput();setStatus(onlineMe?'Conectado · controlá tu ficha':'Modo espectador');});
  });
 });
-onlineSocket.on('connect_error',e=>setStatus(e.message));onlineSocket.on('disconnect',()=>{matchReady=false;predictor.clear();localVisual=null;keys={};mouse.active=false;pendingEffects=[];setStatus('Conexión perdida. Intentando recuperar…');});
+onlineSocket.on('connect_error',e=>setStatus(e.message));onlineSocket.on('disconnect',()=>{matchReady=false;predictor.clear();scenePredictor.clear();visualPlayers=null;lastRenderedBall=null;keys={};mouse.active=false;pendingEffects=[];setStatus('Conexión perdida. Intentando recuperar…');});
 function queueEffects(events){if(document.hidden||!matchReady||!Array.isArray(events))return;pendingEffects.push(...events.filter(e=>['impact','powerup'].includes(e.type)));pendingEffects.sort((a,b)=>a.tick-b.tick);if(pendingEffects.length>128)pendingEffects.splice(0,pendingEffects.length-128);}
 onlineSocket.on('frames',(batch,events)=>{if(matchReady&&Array.isArray(batch)){const now=performance.now();timeline.push(batch,now);reconcileInput(now);queueEffects(events);}});
 onlineSocket.on('effects',queueEffects);
