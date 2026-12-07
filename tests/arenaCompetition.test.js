@@ -17,3 +17,23 @@ test('serie al mejor de tres termina tras dos victorias',()=>{const d=doc(cfg({f
 test('empate de serie activa muerte súbita sin contar juego extra',()=>{const d=doc(cfg({format:'cup',series:1}));R.progress(d);const m=d.matches.find(x=>x.participants.length===2);const [a,b]=m.participants;finish(d,m,[[a,b]]);assert.equal(m.sudden,true);finish(d,m,[[a],[b]]);assert.equal(m.status,'done');assert.equal(m.winner,a);assert.equal(m.games.filter(g=>!g.sudden).length,1);});
 test('final con ambos ausentes no da campeón',()=>{const d=doc(cfg({format:'cup'}));R.progress(d);for(const m of d.matches.filter(x=>x.stage==='semifinal'))finish(d,m,[[m.participants[0]],[m.participants[1]]]);R.progress(d);const final=d.matches.find(m=>m.stage==='final');final.status='calling';R.complete(d,final,R.administrative(final.participants,[]));R.progress(d);assert.equal(d.status,'finished_no_champion');});
 test('resultado duplicado es rechazado',()=>{const d=doc(),m=d.matches[0];finish(d,m,ids.map(id=>[id]));assert.throws(()=>R.complete(d,m,m.result),/no activa/);});
+
+test('amistosos de 2, 3 y 4 jugadores: una sola partida sin ELO ni torneo',()=>{
+ for(const capacity of [2,3,4]){
+  const config=R.config({name:'Amistoso',capacity,theme:'none',official:true,series:5},{friendly:true});
+  assert.equal(config.kind,'friendly');assert.equal(config.official,false);assert.equal(config.series,1);
+  const ids=Array.from({length:capacity},(_,i)=>'p'+i);const schedule=R.initialize(config,ids);
+  assert.equal(schedule.matches.length,1);assert.equal(schedule.matches[0].stage,'friendly');assert.deepEqual(schedule.groups,[]);
+  const d={config,...schedule,status:'running',players:ids.map(id=>({id})),ties:[]};const m=d.matches[0];m.status='playing';
+  const result=ids.map((id,i)=>({id,position:i+1,points:capacity-i-1,points2:2*(capacity-i-1),goals:i}));R.complete(d,m,result);R.progress(d);
+  assert.equal(d.status,'finished');assert.equal(d.champion,ids[0]);assert.equal(d.matches.length,1);assert.equal(d.finalRanks.length,capacity);
+ }
+});
+test('amistoso empatado no inventa campeón ni crea desempate de torneo',()=>{
+ const config=R.config({name:'Amistoso',capacity:2,mode:'timed'},{friendly:true});const ids=['a','b'];const d={config,...R.initialize(config,ids),players:ids.map(id=>({id})),status:'running',ties:[]};const m=d.matches[0];m.status='playing';R.complete(d,m,ids.map(id=>({id,position:1,points:.5,points2:1,goals:2})));R.progress(d);assert.equal(d.status,'finished_no_champion');assert.equal(d.champion,null);assert.equal(d.matches.length,1);assert.equal(d.ties.length,0);
+});
+test('amistoso valida cupos y conserva reglas de torneos',()=>{
+ assert.throws(()=>R.config({name:'Amistoso',capacity:5},{friendly:true}));assert.throws(()=>R.config({name:'Amistoso',capacity:1},{friendly:true}));assert.throws(()=>R.config({name:'Torneo',capacity:2,format:'friendly'}));
+ assert.throws(()=>R.initialize(R.config({name:'Amistoso',capacity:3},{friendly:true}),['a','b']));
+ const c=R.config({name:'Amistoso',capacity:2,mode:'timed',powerUps:true},{friendly:true});assert.equal(c.game.powerUps,false);
+});

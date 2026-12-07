@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"/>
 <title>AnkaraGOAT | Octa Arena V31 — Metal y chispas</title>
 <style>
 :root{color-scheme:dark;--bg:#090e18;--panel:#121c2b;--line:#26364a;--muted:#91a4b9;--ink:#ecf6ff;--lime:#bfff46;--p1:#68deff;--p2:#ff6896;--p3:#ffd060;--p4:#bd99ff}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 53% 25%,#1b2d39 0%,#0b1420 42%,#070c16 100%);color:var(--ink);font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}button,select{font:inherit}header{max-width:1450px;margin:auto;padding:24px 28px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #26374a}h1{font-weight:900;font-size:clamp(22px,3vw,31px);margin:0;letter-spacing:-1.5px}h1 span{color:var(--lime)}.sub{font-size:12px;text-transform:uppercase;letter-spacing:2.3px;color:var(--muted);margin-top:5px}.pill{border:1px solid #4b5d6e;border-radius:99px;padding:8px 12px;font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--lime)}.layout{max-width:1450px;margin:auto;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:19px}.arena-panel,.sidebar .panel{background:linear-gradient(145deg,#142235,#101826);border:1px solid var(--line);border-radius:19px;box-shadow:0 20px 60px #0005}.arena-panel{padding:14px;min-width:0}.stage-top{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 16px;gap:8px}.tag{font-size:12px;font-weight:800;letter-spacing:1px;color:#d8e6f8}.stage-note{font-size:12px;color:var(--muted)}canvas{width:100%;height:auto;display:block;background:#040c1a;border-radius:12px;touch-action:none;cursor:crosshair}.under{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 8px 5px;color:var(--muted);font-size:12px}.under b{color:var(--ink)}.sidebar{display:flex;flex-direction:column;gap:15px}.panel{padding:21px}.panel h2{font-size:14px;letter-spacing:1px;text-transform:uppercase;margin:0 0 17px}.field{display:grid;gap:8px;margin-bottom:15px}.field label{font-size:12px;color:var(--muted)}select{width:100%;border:1px solid #37506a;background:#091525;color:#edf5ff;border-radius:9px;padding:12px}.btn{border:0;background:var(--lime);color:#12200d;font-weight:900;border-radius:10px;padding:13px 15px;cursor:pointer;transition:transform .1s,filter .15s;width:100%}.btn:hover{filter:brightness(1.08)}.btn:active{transform:scale(.985)}.btn.alt{background:#24364a;color:#e7f3ff;border:1px solid #42566b}.buttons{display:grid;gap:8px}.score-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #263647}.score-row:last-child{border:0}.avatar{flex-shrink:0;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:#09131a;font-weight:900}.scname{font-size:13px;font-weight:800}.scmeta{font-size:11px;color:var(--muted);margin-top:3px}.scorecount{margin-left:auto;font-weight:900;font-size:18px;font-variant-numeric:tabular-nums}.small{color:var(--muted);font-size:12px;line-height:1.7}.legend{display:grid;gap:10px}.legend-item{display:flex;gap:9px;align-items:center;font-size:12px}.dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}.status{min-height:36px;padding:11px 12px;border-radius:9px;background:#0b1927;border:1px solid #253c53;color:#c6d7e6;font-size:12px}.overlay{position:fixed;inset:0;z-index:5;background:#03070cd9;display:none;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(8px)}.overlay.visible{display:flex}.modal{width:min(100%,600px);border-radius:20px;background:linear-gradient(140deg,#1b2d42,#111d2d);border:1px solid #38536a;box-shadow:0 25px 100px #000c;padding:26px}.eyebrow{text-transform:uppercase;letter-spacing:2px;color:var(--lime);font-size:11px;font-weight:900}.modal h2{font-size:26px;line-height:1.18;letter-spacing:-.8px;margin:12px 0}.modal p{font-size:14px;line-height:1.55;color:#a9bfd2}.quiz-stats{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-top:1px solid #32485d;border-bottom:1px solid #32485d;margin:17px 0;color:#c1d1df;font-weight:800}.timer{font-size:22px;color:var(--lime);font-variant-numeric:tabular-nums}.answer-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.answer{min-height:55px;background:#0d1c2b;border:1px solid #3b526a;border-radius:10px;color:#e4f1ff;padding:13px;text-align:left;cursor:pointer;font-weight:650}.answer:hover{background:#1d3650;border-color:var(--lime)}.feedback{min-height:25px;font-size:13px;font-weight:700;margin:13px 0 0}.quiz-footer{margin-top:13px;display:flex;gap:8px}.quiz-footer .btn{flex:1}.hide{display:none!important}@media(max-width:980px){.layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr}.sidebar .panel:last-child{grid-column:1/-1}}@media(max-width:600px){header{padding:18px;align-items:flex-start}.pill{font-size:9px}.layout{padding:10px;gap:10px}.sidebar{display:flex}.panel{padding:17px}.arena-panel{padding:6px}.stage-top{padding:8px}.answer-grid{grid-template-columns:1fr}.modal{padding:19px}.under{padding:10px}}
@@ -21,21 +21,23 @@ canvas#game{box-shadow:inset 0 0 40px #020610,0 0 38px #02b6f014;border:1px soli
 .audio-tip{font-size:10px;color:#91aebb;flex-basis:100%}
 @media(max-width:600px){.audio-bar{gap:9px}.audio-title{flex-basis:100%}.audio-level input{width:74px}}
 .arena-immersive{position:fixed;inset:0;overflow:auto;z-index:9999;background:#090e18;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)} .arena-immersive header{display:none} .arena-immersive .layout{max-width:none} 
+
+body.arena-immersive{height:var(--arena-viewport-height,100dvh);overflow:hidden}body.arena-immersive>header,:fullscreen body>header{display:none}body.arena-immersive .layout,:fullscreen body .layout{height:calc(100dvh - 50px);max-width:none;padding:0;gap:4px;grid-template-columns:minmax(0,1fr) minmax(155px,200px);overflow:hidden}body.arena-immersive .arena-panel,:fullscreen body .arena-panel{display:flex;flex-direction:column;min-height:0;padding:4px;overflow:hidden}body.arena-immersive canvas#game,:fullscreen canvas#game{flex:1 1 0;min-height:0;width:100%;height:100%;object-fit:contain}body.arena-immersive .sidebar,:fullscreen body .sidebar{display:flex;flex-direction:column;overflow:auto}body.arena-immersive .under,:fullscreen .under{display:none}@media(max-width:600px) and (orientation:portrait){body.arena-immersive .layout,:fullscreen body .layout{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,25dvh)}body.arena-immersive .camera-controls,:fullscreen .camera-controls{display:none}body.arena-immersive .audio-tip,:fullscreen .audio-tip{display:none}}
 </style>
 </head>
 <body>
 <div style="padding:8px 12px;background:#101923;color:#fff;display:flex;flex-wrap:wrap;gap:12px;align-items:center"><a href="/" style="color:#9eeaff">Volver a AnkaraGOAT</a><strong>Práctica local con bots · sin ELO ni torneos online</strong><button id="arena-fullscreen" type="button">Pantalla completa</button><span id="arena-fullscreen-status" role="status"></span></div>
 <header><div><h1>ANKARA<span>GOAT</span> <span style="color:#f4f7ff">/ OCTA ARENA</span></h1><div class="sub">NEON STRIKE V30 · Áreas rectangulares</div></div><div class="pill">✦ 3D ARCADE</div></header>
 <main class="layout"><section class="arena-panel"><div class="stage-top"><div class="tag">NEON STRIKE / ZONAS RECTANGULARES <span style="color:var(--lime)" id="goal-count">/ 4 ARCOS + 4 RESORTES</span></div><div class="stage-note" id="phase">ESPERANDO PARTIDA</div></div><div class="camera-controls" aria-label="Controles de cámara"><span class="cam-title">CÁMARA</span><button type="button" id="cam-left" title="Girar a la izquierda">↶</button><button type="button" id="cam-right" title="Girar a la derecha">↷</button><button type="button" id="cam-up" title="Vista más cenital">▴</button><button type="button" id="cam-down" title="Vista más baja">▾</button><button type="button" id="cam-plus" title="Acercar">＋</button><button type="button" id="cam-minus" title="Alejar">−</button><button type="button" id="cam-pan-left" title="Desplazar cámara a la izquierda">⇠</button><button type="button" id="cam-pan-right" title="Desplazar cámara a la derecha">⇢</button><button type="button" id="cam-pan-up" title="Desplazar cámara hacia arriba">⇡</button><button type="button" id="cam-pan-down" title="Desplazar cámara hacia abajo">⇣</button><button type="button" id="cam-reset" title="Restaurar la vista">⌂</button><span class="camera-presets"><button type="button" id="cam-preset-top" class="cam-preset" title="Vista desde arriba">CENITAL</button><button type="button" id="cam-preset-iso" class="cam-preset" title="Vista isométrica">ISO</button><button type="button" id="cam-preset-low" class="cam-preset" title="Vista baja">BAJA</button></span><span id="cam-readout" aria-live="off">0° · 0.9×</span></div><div class="audio-bar" role="group" aria-label="Controles de audio"><div class="audio-title">♫ Calle Moneda · Música de fondo <small>La pista suena en bucle al comenzar a jugar</small></div><button type="button" class="audio-toggle" id="music-toggle" aria-pressed="true" title="Activar o silenciar la música">♫ MÚSICA ON</button><label class="audio-level" for="music-volume">Música <input id="music-volume" type="range" min="0" max="100" value="26" aria-label="Volumen de música"/></label><label class="audio-level" for="sfx-volume">Metal / rebotes <input id="sfx-volume" type="range" min="0" max="100" value="65" aria-label="Volumen de efectos de rebote"/></label><div class="audio-tip" id="audio-info" aria-live="polite">Choques metálicos con chispas usando metal.mp3. El audio se activa al empezar. La plataforma usa la textura original sin marcas y dibuja un rectángulo transparente delante de cada arco.</div></div><div id="camera-preview" class="camera-preview"><span class="camera-preview-icon">✧</span><span><strong>ANTES DE JUGAR:</strong> elegí tu perspectiva con los botones superiores o mantenelos presionados para ajustar fino. <strong>La cámara conserva tu posición al comenzar la partida.</strong></span></div><canvas id="game" width="900" height="710" aria-label="Arena octogonal: mové la ficha con el mouse o tocando y deslizando el dedo. La cámara se ajusta con los botones superiores"></canvas><div class="under"><span><b>JUGADOR:</b> mouse o dedo (tocá para ir, deslizá para seguir) · ↑ ↓ ← → o WASD · <b>CÁMARA:</b> solo los botones de arriba</span><span><b>IMPACTOS:</b> mayor velocidad = mayor tambaleo · <b>OBJETIVO:</b> sobrevivir</span></div></section>
-<aside class="sidebar"><section class="panel"><h2>Configurar partido</h2><div class="field"><label for="count">Cantidad de competidores</label><select id="count"><option value="2">2 jugadores</option><option value="3">3 jugadores</option><option value="4" selected>4 jugadores</option></select></div><div class="buttons"><button class="btn" id="start">INICIAR PREGUNTAS →</button><button class="btn alt" id="demo">⚡ PARTIDA RÁPIDA (DEMO)</button><button class="btn alt" id="reset">↺ REINICIAR ARENA</button></div></section><section class="panel"><h2>Marcador · Goles recibidos</h2><div id="scoreboard"></div></section><section class="panel"><h2>Cómo funciona</h2><div class="legend"><div class="legend-item"><span class="dot" style="background:#68deff"></span>Tu dron defensor (control manual)</div><div class="legend-item"><span class="dot" style="background:#ff6896"></span>Rivales controlados por bots</div><div class="legend-item"><span class="dot" style="background:#bfff46"></span>Núcleo de energía rebotando en el octógono</div><div class="legend-item"><span class="dot" style="background:#ffab52"></span>Resortes: rebotes que aumentan la velocidad</div><div class="legend-item"><span class="dot" style="background:#ffe57a"></span>Estrella: 6 s visible, 20 s ausente · activa la ruleta</div></div><p class="small">Cada jugador tiene <b>un solo arco</b> y un sector amplio para moverse en las cuatro direcciones. Las paredes sin arco son <b>resortes</b> que aceleran la pelota en cada rebote. Cada respuesta incorrecta agranda <b>solo tu arco</b> 30 px (de 100 a 210 px). Saltar la trivia agranda únicamente el arco del jugador que la salta. Cada arco activo tiene un área rectangular prohibida, de igual tamaño y con el color de su jugador; las líneas angulares blancas son finas y segmentadas. Los golpes fuertes rompen las tribunas y los escombros caen dentro de la arena. <b>Las fichas atraviesan los escombros libremente</b>; solo la pelota choca con ellos. Primer golpe: rojo. Segundo golpe: desaparecen.</p><div class="status" id="status" aria-live="polite">Elegí participantes y comenzá la trivia o una partida rápida.</div></section></aside></main>
+<aside class="sidebar"><section class="panel"><h2>Configurar partido</h2><div class="field"><label for="count">Cantidad de competidores</label><select id="count"><option value="2">2 jugadores</option><option value="3">3 jugadores</option><option value="4" selected>4 jugadores</option></select></div><div class="buttons"><button class="btn" id="start">INICIAR PREGUNTAS →</button><button class="btn alt" id="demo">⚡ PARTIDA RÁPIDA (DEMO)</button><button class="btn alt" id="reset">↺ REINICIAR ARENA</button></div></section><section class="panel"><h2>Marcador · Goles recibidos</h2><div id="scoreboard"></div></section><section class="panel"><h2>Cómo funciona</h2><div class="legend"><div class="legend-item"><span class="dot" style="background:#68deff"></span>Tu dron defensor (control manual)</div><div class="legend-item"><span class="dot" style="background:#ff6896"></span>Rivales controlados por bots</div><div class="legend-item"><span class="dot" style="background:#bfff46"></span>Núcleo de energía rebotando en el octógono</div><div class="legend-item"><span class="dot" style="background:#ffab52"></span>Resortes: rebotes que aumentan la velocidad</div><div class="legend-item"><span class="dot" style="background:#ffe57a"></span>Estrella: 6 s visible, 20 s ausente · activa la ruleta</div></div><p class="small">Cada jugador tiene <b>un solo arco</b> y un sector amplio para moverse en las cuatro direcciones. Las paredes sin arco son <b>resortes</b> que aceleran la pelota en cada rebote. Cada respuesta incorrecta agranda <b>solo tu arco</b> 30 px (de 100 a 210 px). Saltar la trivia agranda únicamente el arco del jugador que la salta. Cada arco activo tiene un área rectangular prohibida, de igual tamaño y con el color de su jugador; las líneas angulares blancas son finas y segmentadas. La arena no tiene tribunas ni escombros.</p><div class="status" id="status" aria-live="polite">Elegí participantes y comenzá la trivia o una partida rápida.</div></section></aside></main>
 <div class="overlay" id="overlay"><div class="modal"><div class="eyebrow" id="modal-eyebrow">FASE 01 · TRIVIA</div><h2 id="question">Pregunta de prueba</h2><p id="modal-description">Tenés 90 segundos para responder cinco preguntas.</p><div class="quiz-stats" id="quiz-stats"><span id="progress">PREGUNTA 1 / 5</span><span class="timer" id="timer">01:30</span></div><div class="answer-grid" id="answers"></div><div class="feedback" id="feedback"></div><div class="quiz-footer"><button class="btn alt" id="quiz-exit">SALTAR TRIVIA Y JUGAR</button><button class="btn hide" id="again">NUEVA PARTIDA</button></div></div></div>
 <div class="overlay" id="roulette-overlay"><div class="modal roulette-modal"><div class="eyebrow">★ ESTRELLA ESPECIAL</div><h2 id="roulette-heading">¡Ruleta de vidas!</h2><p id="roulette-description">La pelota tocó una estrella. Elegí quién recibirá el efecto aleatorio.</p><div class="wheel-wrap"><canvas id="wheel" width="420" height="420" aria-label="Ruleta de premios y castigos"></canvas><div class="wheel-pointer">▼</div></div><div class="field"><label for="roulette-target">Elegí el destinatario (vos o un rival)</label><select id="roulette-target"></select></div><div class="status" id="roulette-result" aria-live="polite">Podés ganar o perder de 1 a 5 vidas.</div><button class="btn" id="roulette-spin">🎡 GIRAR RULETA</button><button class="btn alt hide" id="roulette-continue" style="margin-top:9px">CONTINUAR PARTIDA →</button></div></div>
 <audio id="bg-music" preload="metadata" loop playsinline src="assets/audio/Calle_Moneda.mp3"></audio>
 <!-- Archivo de textura original. Se carga de assets/img/base.png y se empasta en el piso del octógono. -->
-<img id="court-art" src="assets/img/base.png" alt="Diseño original del octógono" style="display:none" decoding="async" />
+<img id="court-art" src="assets/img/base-online.webp" alt="Diseño original del octógono" style="display:none" decoding="async" />
 <script>
 'use strict';
-const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const canvas=document.getElementById('game');let ctx=canvas.getContext('2d');
 const $=id=>document.getElementById(id);
 // El archivo de textura se entrega fuera del HTML: avisar si se pierde la ruta.
 $('court-art').addEventListener('error',()=>{
@@ -228,96 +230,7 @@ $('music-volume').addEventListener('input',e=>{audioState.musicVolume=Number(e.t
 $('sfx-volume').addEventListener('input',e=>{audioState.sfxMaster=Number(e.target.value)/100;ensureAudioContext();});
 refreshMusicUi();
 function updateScore(){ $('scoreboard').innerHTML=players.map(p=>`<div class="score-row" style="opacity:${p.alive?1:.42}"><div class="avatar" style="background:${p.color}">${p.id+1}</div><div><div class="scname">${p.label} ${p.alive?'':'☠ ELIMINADO'}</div><div class="scmeta">1 arco · ${Math.min(210,BASE_GOAL+p.misses*GOAL_STEP)}px (+${p.misses*GOAL_STEP}) · ${p.misses} error(es)</div></div><div class="scorecount" style="color:${p.color}">${p.goals}<span style="color:#8192a5;font-size:12px"> / 5</span></div></div>`).join('');}
-function initStands(){
- stands=walls.map((w,wi)=>({wall:wi,segments:Array.from({length:STAND_FLOORS},()=>Array.from({length:STAND_COLUMNS},()=>1)),damageCooldown:0}));
- fallingDebris=[]; arenaDebris=[];
-}
-function standCenterForSegment(w,floor,col){
- const colStep=w.len/STAND_COLUMNS;
- const offset=(col+.5)*colStep-w.len/2;
- const depth=32+floor*21;
- return {x:w.mid.x+w.tx*offset-w.nx*depth,y:w.mid.y+w.ty*offset-w.ny*depth,z:28+floor*18};
-}
-function spawnStandDebris(w,floor,col,pieces=2){
- const base=standCenterForSegment(w,floor,col);
- for(let i=0;i<pieces;i++){
-  const jitter=(Math.random()-.5)*12;
-  const size=8+Math.random()*7;
-  const landDepth=38+Math.random()*90;
-  const landOffset=(Math.random()-.5)*(w.len*.52);
-  const land={x:w.mid.x+w.tx*landOffset+w.nx*landDepth,y:w.mid.y+w.ty*landOffset+w.ny*landDepth};
-  const travelTime=.65+Math.random()*.35;
-  fallingDebris.push({
-   x:base.x+w.tx*jitter,
-   y:base.y+w.ty*jitter,
-   z:base.z+12+Math.random()*12,
-   startX:base.x+w.tx*jitter,
-   startY:base.y+w.ty*jitter,
-   startZ:base.z+12,
-   landX:land.x,
-   landY:land.y,
-   totalTime:travelTime,
-   t:0,
-   size,spin:(Math.random()-.5)*2.2,rot:Math.random()*Math.PI*2,color:'#97b0c4',glow:'#e7f2ff'
-  });
- }
-}
-function damageStand(wallIndex,impactSpeed){
- if(impactSpeed<STAND_DAMAGE_SPEED)return;
- const stand=stands[wallIndex]; if(!stand) return;
- const hits=impactSpeed>700?2:1;
- for(let n=0;n<hits;n++){
-  const candidates=[];
-  for(let f=STAND_FLOORS-1;f>=0;f--)for(let c=0;c<STAND_COLUMNS;c++)if(stand.segments[f][c])candidates.push([f,c]);
-  if(!candidates.length)break;
-  const pick=candidates[Math.floor(Math.random()*Math.min(candidates.length,Math.max(2,Math.ceil(candidates.length*.55))))];
-  const [f,c]=pick; stand.segments[f][c]=0; spawnStandDebris(walls[wallIndex],f,c,2+(impactSpeed>760?1:0));
- }
-}
-function collideBallDebris(){
- for(let i=arenaDebris.length-1;i>=0;i--){
-  const d=arenaDebris[i];
-  const dx=ball.x-d.x,dy=ball.y-d.y,limit=BALL_R+d.radius,dist=Math.hypot(dx,dy)||.0001;
-  if(dist<limit){
-   const nx=dx/dist,ny=dy/dist;
-   ball.x=d.x+nx*(limit+.55); ball.y=d.y+ny*(limit+.55);
-   const dot=ball.vx*nx+ball.vy*ny;
-   if(dot<0){ ball.vx-=2*dot*nx; ball.vy-=2*dot*ny; }
-   ball.vx*=0.978; ball.vy*=0.978;
-   if(dot<-5 && (d.hitCooldown||0)<=0){
-    d.rot+=0.12;
-    d.hits=(d.hits||0)+1;
-    d.flash=.22;
-    d.hitCooldown=.14;
-    playBounceSound('debris',-dot);
-    if(d.hits>=2) arenaDebris.splice(i,1);
-    else d.shade='#d9534f';
-    triggerPlatformShake(Math.abs(dot)*.7,nx,ny);
-   }
-  }
- }
-}
-function updateDebris(dt){
- for(let i=fallingDebris.length-1;i>=0;i--){
-  const d=fallingDebris[i];
-  d.t=Math.min(d.totalTime,d.t+dt);
-  const u=d.t/d.totalTime;
-  d.x=d.startX+(d.landX-d.startX)*u;
-  d.y=d.startY+(d.landY-d.startY)*u;
-  const apex=Math.max(42,d.startZ+48);
-  d.z=(1-u)*(1-u)*d.startZ + 2*(1-u)*u*apex + u*u*2;
-  d.rot+=d.spin*dt;
-  if(u>=1){
-   const pt={x:d.landX,y:d.landY};
-   if(insidePoly(pt,verts) && !arenaDebris.some(a=>Math.hypot(a.x-pt.x,a.y-pt.y)<a.radius+12) && arenaDebris.length<MAX_ARENA_DEBRIS){
-     arenaDebris.push({x:pt.x,y:pt.y,radius:clamp(d.size*.76,7,15),rot:d.rot,shade:'#7f95a8',hits:0,flash:0,hitCooldown:0});
-   }
-   fallingDebris.splice(i,1);
-  }
- }
- for(const d of arenaDebris){if(d.flash>0)d.flash=Math.max(0,d.flash-dt);if(d.hitCooldown>0)d.hitCooldown=Math.max(0,d.hitCooldown-dt);}
- for(const s of stands) if(s.damageCooldown>0)s.damageCooldown=Math.max(0,s.damageCooldown-dt);
-}
+function initStands(){stands=[];fallingDebris=[];arenaDebris=[];}
 function setStatus(t){$('status').textContent=t;}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function closestOnSegment(p,a,b){let dx=b.x-a.x,dy=b.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy),0,1);return{x:a.x+dx*t,y:a.y+dy*t,t};}
@@ -450,7 +363,7 @@ function detectStrikerWallImpact(p,intended,actual,speed){
  playBounceSound('edge',Math.max(220,speed));
 }
 function resetBall(){let angle=Math.random()*Math.PI*2,speed=305;ball={x:C.x,y:C.y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed};ballTrail=[];lastTouch=null;serveDelay=1.15;}
-function beginMatch(){startGameAudio();phase='playing';$('camera-preview').classList.add('hide');playing=true;SHAKE.energy=0;SHAKE.offsetX=SHAKE.offsetY=SHAKE.tiltX=SHAKE.tiltY=0;star=null;lastTouch=null;roulette=null;closeRoulette();$('overlay').classList.remove('visible');$('phase').textContent='● PARTIDO EN JUEGO';players.forEach(p=>{p.goals=0;p.alive=true;});initStands();resetBall();ballTrail=[];sparks=[];startStarCycle();updateScore();setStatus('¡A jugar! Los escombros reciben daño: primer golpe se ponen rojos, segundo golpe desaparecen.');}
+function beginMatch(){startGameAudio();phase='playing';$('camera-preview').classList.add('hide');playing=true;SHAKE.energy=0;SHAKE.offsetX=SHAKE.offsetY=SHAKE.tiltX=SHAKE.tiltY=0;star=null;lastTouch=null;roulette=null;closeRoulette();$('overlay').classList.remove('visible');$('phase').textContent='● PARTIDO EN JUEGO';players.forEach(p=>{p.goals=0;p.alive=true;});initStands();resetBall();ballTrail=[];sparks=[];startStarCycle();updateScore();setStatus('¡A jugar! Defendé tu arco y aprovechá los rebotes.');}
 function demo(){startGameAudio();assignPlayers(+$('count').value);initStands();players.forEach(p=>p.misses=0);beginMatch();setStatus('Práctica sin trivia: todos los arcos comienzan con 100 unidades.');}
 function startQuiz(){startGameAudio();$('camera-preview').classList.add('hide');star=null;closeRoulette();assignPlayers(+$('count').value);initStands();phase='quiz';playing=false;quizIndex=0;questions=[...questionBank].sort(()=>Math.random()-.5).slice(0,5);quizEndsAt=Date.now()+90000;players.forEach(p=>p.misses=0);$('modal-eyebrow').textContent='FASE 01 · TRIVIA ANTES DEL PARTIDO';$('modal-description').textContent='Tenés 90 segundos para responder 5 preguntas. Cada fallo agranda 30 px SOLO tu arco. Los rivales mantienen sus arcos de 100 px en esta demo.';$('quiz-stats').classList.remove('hide');$('quiz-exit').classList.remove('hide');$('again').classList.add('hide');$('overlay').classList.add('visible');$('feedback').textContent='';renderQuiz();clearInterval(quizTick);quizTick=setInterval(()=>{if(phase!=='quiz')return;let left=Math.max(0,Math.ceil((quizEndsAt-Date.now())/1000));$('timer').textContent=`${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`;if(!left){players[0].misses+=5-quizIndex;finishQuiz();}},200);updateScore();}
 function renderQuiz(){if(quizIndex>=5){finishQuiz();return;}let q=questions[quizIndex];$('progress').textContent=`PREGUNTA ${quizIndex+1} / 5`;$('question').textContent=q[0];$('answers').innerHTML='';q[1].forEach((value,i)=>{let b=document.createElement('button');b.className='answer';b.textContent=`${'ABCD'[i]}.  ${value}`;b.onclick=()=>{if(phase!=='quiz')return;let correct=i===q[2];if(!correct){players[0].misses++;$('feedback').style.color='#ff829e';$('feedback').textContent='Incorrecta: tu arco creció +30 px.';}else{$('feedback').style.color='#bfff46';$('feedback').textContent='¡Correcta! Tu arco mantiene su ancho.';}quizIndex++;updateScore();if(quizIndex>=5){finishQuiz();}else renderQuiz();};$('answers').appendChild(b);});}
@@ -472,7 +385,6 @@ function bounceWall(w){
  const p=w.owner>=0?players[w.owner]:null;
  const isSpring=!p||!p.alive;
  if(dot<0){triggerPlatformShake(-dot*(isSpring?1.12:1),w.nx,w.ny);playBounceSound('wall',-dot*(isSpring?1.08:1));spawnImpactSparks(ball.x-w.nx*BALL_R,ball.y-w.ny*BALL_R,w.nx,w.ny,-dot);}
- if(dot<0 && -dot>STAND_DAMAGE_SPEED)damageStand(walls.indexOf(w),-dot*(isSpring?1.08:1));
  if(dot<0){ball.vx-=2*dot*w.nx;ball.vy-=2*dot*w.ny;}
  if(isSpring){
   const speed=Math.min(MAX_BALL_SPEED,Math.hypot(ball.vx,ball.vy)*SPRING_BOOST);
@@ -555,7 +467,6 @@ function movePlayers(dt){for(const p of players){if(!p.alive)continue;let target
 function physics(dt){
  updateSparks(dt);
  if(springFlash.time>0)springFlash.time-=dt;
- updateDebris(dt);
  if(!playing)return;
  movePlayers(dt);
  if(serveDelay>0){serveDelay-=dt;return;}
@@ -585,7 +496,6 @@ function physics(dt){
     }
    }
   }
-  collideBallDebris();
   if(containBall())break;
   if(star&&Math.hypot(ball.x-star.x,ball.y-star.y)<BALL_R+star.radius){
    star=null;
@@ -600,11 +510,11 @@ function pathPoly(poly){ctx.beginPath();ctx.moveTo(poly[0].x,poly[0].y);for(let 
 // La física permanece en coordenadas de la arena, independiente de la cámara.
 // Cámara elástica: el usuario mueve un objetivo y el renderizado lo persigue con amortiguación.
 // Los controles no alteran la vista de golpe ni interfieren con mouse/dedo sobre el tablero.
-const CAMERA_DEFAULT={yaw:0,pitch:Math.acos(.70),zoom:.9,panX:0,panY:0};
+const CAMERA_DEFAULT={yaw:0,pitch:Math.acos(.70),zoom:1.13,panX:0,panY:0};
 const CAMERA={...CAMERA_DEFAULT};
 const CAMERA_TARGET={...CAMERA_DEFAULT};
 const CAMERA_VELOCITY={yaw:0,pitch:0,zoom:0,panX:0,panY:0};
-const CAMERA_STORAGE_KEY='ankarag-octa-camera-v20';
+const CAMERA_STORAGE_KEY='ankarag-octa-camera-local-v32';
 const CAMERA_KEYS=Object.keys(CAMERA_DEFAULT);
 const CAMERA_SPRING=76,CAMERA_DAMPING=17.5;
 let activeCameraPress=null;
@@ -637,7 +547,7 @@ function camChange(action,amount=1){
  }
 }
 function camPreset(preset){
- const values=preset==='cam-preset-top' ? {yaw:0,pitch:.13,zoom:.77,panX:0,panY:0}
+ const values=preset==='cam-preset-top' ? {yaw:0,pitch:.13,zoom:.94,panX:0,panY:0}
  : preset==='cam-preset-low' ? {yaw:-.20,pitch:1.14,zoom:.95,panX:0,panY:0} : {...CAMERA_DEFAULT};
  Object.assign(CAMERA_TARGET,values);
  saveCameraPreference();
@@ -788,43 +698,6 @@ function cylinder3(x,y,r,height,color,core){
  ctx.save();ctx.beginPath();ctx.ellipse(b.x,b.y,rx,ry,0,0,Math.PI);ctx.lineTo(top.x-rx,top.y);ctx.ellipse(top.x,top.y,rx,ry,0,Math.PI,0,true);ctx.closePath();const g=ctx.createLinearGradient(b.x-rx,0,b.x+rx,0);g.addColorStop(0,'#071526');g.addColorStop(.5,'#19334f');g.addColorStop(1,'#06101c');ctx.fillStyle=g;ctx.fill();ctx.restore();
  circle3(x,y,r,height,'#071625',color,4,15);circle3(x,y,r*.70,height+1,core,null,1,13);circle3(x,y,r*.43,height+3,'#102033',null,1,0);
 }
-function drawStands(){
- const ordered=[...walls.keys()].sort((ia,ib)=>proj(walls[ia].mid.x,walls[ia].mid.y).y-proj(walls[ib].mid.x,walls[ib].mid.y).y);
- for(const wi of ordered){
-  const w=walls[wi], stand=stands[wi]; if(!stand) continue;
-  for(let floor=0;floor<STAND_FLOORS;floor++){
-   for(let col=0;col<STAND_COLUMNS;col++){
-    if(!stand.segments[floor][col]) continue;
-    const c=standCenterForSegment(w,floor,col), halfT=(w.len/STAND_COLUMNS)*.40, depth=10, height=12+floor*2;
-    const p1={x:c.x-w.tx*halfT,y:c.y-w.ty*halfT}, p2={x:c.x+w.tx*halfT,y:c.y+w.ty*halfT};
-    const p3={x:p2.x-w.nx*depth,y:p2.y-w.ny*depth}, p4={x:p1.x-w.nx*depth,y:p1.y-w.ny*depth};
-    const hue=floor%2? '#29394a':'#223243';
-    polyFill([p1,p2,p3,p4],c.z,hue,.97);
-    polyStroke3([p1,p2,p3,p4],c.z+1,'#9cc4e5',1.1,4,.16);
-    line3(p1,p2,c.z+height,'#d8ecff',1.1,6);
-   }
-  }
- }
-}
-function drawFallingDebris(){
- for(const d of fallingDebris){
-  const q=proj(d.x,d.y,d.z); const size=d.size*CAMERA.zoom;
-  ctx.save(); ctx.translate(q.x,q.y); ctx.rotate(d.rot); ctx.fillStyle=d.color; ctx.shadowColor=d.glow; ctx.shadowBlur=10;
-  ctx.fillRect(-size*.7,-size*.45,size*1.4,size*.9); ctx.restore();
- }
-}
-function drawArenaDebris(){
- for(const d of arenaDebris){
-  const damaged=(d.hits||0)>=1;
-  const baseGlow=damaged?'#ff7b7b55':'#9ab3c633';
-  circle3(d.x,d.y,d.radius*1.08,1,baseGlow,null,1,0);
-  const q=proj(d.x,d.y,6); ctx.save(); ctx.translate(q.x,q.y); ctx.rotate(d.rot); ctx.fillStyle=damaged?'#d9534f':d.shade; ctx.shadowColor=damaged?'#ffb1b1':'#d4e7ff'; ctx.shadowBlur=damaged?12:8;
-  if(d.flash>0){ctx.globalAlpha=.82+.18*Math.sin((.22-d.flash)*55);} 
-  ctx.beginPath(); ctx.moveTo(-d.radius,-d.radius*.45); ctx.lineTo(d.radius*.9,-d.radius*.7); ctx.lineTo(d.radius,d.radius*.5); ctx.lineTo(-d.radius*.8,d.radius*.8); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle=damaged?'#fff1f1':'#eef7ff'; ctx.lineWidth=1.15; ctx.stroke();
-  ctx.restore();
- }
-}
 function drawPlayerAreas(){
  // Pintar exactamente los mismos rectángulos usados en keepOutsideMarkedAreas.
  // Se dibuja una por cada arco asignado a un jugador.
@@ -918,17 +791,25 @@ function drawSceneObjects(){
  if(serveDelay>0&&playing){ctx.textAlign='center';ctx.font='900 51px system-ui';ctx.fillStyle='#defeff';ctx.shadowColor='#21d9ff';ctx.shadowBlur=22;ctx.fillText('¡GO!',450,290);ctx.shadowBlur=0;}
  if(phase==='idle'){ctx.textAlign='center';ctx.fillStyle='#ecfaff';ctx.font='900 30px system-ui';ctx.shadowColor='#20d3ff';ctx.shadowBlur=14;ctx.fillText('NEON STRIKE',450,315);ctx.shadowBlur=0;ctx.fillStyle='#b9d4e5';ctx.font='14px system-ui';ctx.fillText('Elegí 2–4 competidores para empezar',450,342);}
 }
-function draw(){ctx.clearRect(0,0,900,710);drawBackdrop();drawStands();drawSectorGuides();drawWalls();drawArenaDebris();drawSceneObjects();drawFallingDebris();}
+const localStatic=document.createElement('canvas');localStatic.width=900;localStatic.height=710;const localStaticCtx=localStatic.getContext('2d',{alpha:false});let localStaticKey='';
+// Transformación ligera de la imagen completa de la arena. Se aplica tanto al
+// fondo cacheado como a las fichas, sin alterar el HUD, la física ni los controles.
+function takePlatformTransform(){
+ const x=450+CAMERA.panX,y=VIEW.cy,c=Math.cos(CAMERA.yaw),s=Math.sin(CAMERA.yaw);
+ const shear=-VIEW.height*(SHAKE.tiltX*c-SHAKE.tiltY*s)/(1.08*CAMERA.zoom);
+ const stretch=-VIEW.height*(SHAKE.tiltX*s+SHAKE.tiltY*c)/Math.max(.1,VIEW.squash);
+ const tx=SHAKE.offsetX,ty=SHAKE.offsetY;
+ SHAKE.offsetX=SHAKE.offsetY=SHAKE.tiltX=SHAKE.tiltY=0;
+ return [1,shear,0,1+stretch,tx,ty-shear*x-stretch*y];
+}
+function draw(){const transform=takePlatformTransform();const key=JSON.stringify([CAMERA_KEYS.map(k=>CAMERA[k].toFixed(4)),players.map(p=>[p.id,p.alive,p.misses]),$('court-art').naturalWidth]);if(key!==localStaticKey){const screen=ctx;ctx=localStaticCtx;try{drawBackdrop();drawSectorGuides();drawWalls();localStaticKey=key;}finally{ctx=screen;}}ctx.fillStyle='#050505';ctx.fillRect(0,0,900,710);ctx.save();try{ctx.transform(...transform);ctx.drawImage(localStatic,0,0);drawSceneObjects();}finally{ctx.restore();}}
 function loop(t){let dt=last?Math.min(.035,(t-last)/1000):.016;last=t;updateCamera(dt);physics(dt);updatePlatformShake(dt);if(playing||serveDelay>0)updateBallTrail(dt);else fadeBallTrail();draw();requestAnimationFrame(loop);}
 // Controles independientes: la cámara SOLO cambia con los botones superiores.
 // Mouse: mover el cursor (sin clic) apunta la ficha al lugar correspondiente.
 // Dedo: apoyar y arrastrar sobre la arena hace que la ficha persiga ese punto.
 // Flechas / WASD mantienen su comportamiento incluso en equipos híbridos.
 const activeTouches=new Set();
-function screenPos(e){
- const r=canvas.getBoundingClientRect();
- return{x:(e.clientX-r.left)*900/r.width,y:(e.clientY-r.top)*710/r.height};
-}
+function screenPos(e){const r=canvas.getBoundingClientRect();const scale=Math.min(r.width/900,r.height/710),w=900*scale,h=710*scale;return{x:(e.clientX-r.left-(r.width-w)/2)/scale,y:(e.clientY-r.top-(r.height-h)/2)/scale};}
 function cursorInCanvas(pos){return pos.x>=0&&pos.y>=0&&pos.x<=900&&pos.y<=710;}
 function aimPlayer(pos){
  if(!cursorInCanvas(pos)){mouse.active=false;return;}
@@ -1086,6 +967,4 @@ $('roulette-spin').onclick=spinWheel;
 $('roulette-continue').onclick=()=>{if(!roulette||!roulette.finished)return;closeRoulette();if(players.filter(p=>p.alive).length<=1){endMatch();return;}phase='playing';playing=true;resetBall();$('phase').textContent='● PARTIDO EN JUEGO';};
 assignPlayers(4);paintWheel();requestAnimationFrame(loop);
 </script>
-<script>
-(()=>{const btn=document.getElementById('arena-fullscreen'),status=document.getElementById('arena-fullscreen-status');if(!btn)return;btn.addEventListener('click',async()=>{try{if(document.fullscreenElement){await document.exitFullscreen();}else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();}else{document.body.classList.toggle('arena-immersive');btn.textContent=document.body.classList.contains('arena-immersive')?'Salir de vista inmersiva':'Pantalla completa';}}catch{document.body.classList.toggle('arena-immersive');btn.textContent=document.body.classList.contains('arena-immersive')?'Salir de vista inmersiva':'Pantalla completa';}});document.addEventListener('fullscreenchange',()=>{btn.textContent=document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa';status.textContent='';});})();
-</script></body></html>
+<script src="/ironarena/fullscreen.js?v=20261206-3"></script></body></html>

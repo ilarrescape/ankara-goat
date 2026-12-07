@@ -6,9 +6,10 @@ const token=req=>req.headers.authorization?.replace(/^Bearer\s+/i,'');const reco
 const wrap=fn=>async(req,res)=>{try{res.json(await fn(req));}catch(e){res.status(400).json({error:e.message});}};
 router.get('/rules',(req,res)=>res.json(publicRulesConfig()));
 router.post('/guest',rateLimit({windowMs:60000,limit:10}),wrap(async req=>({token:await A.newGuest(req.body.name,req.body.crest)})));
-router.get('/feed',wrap(async()=>{const rows=await A.Competition.findAll({where:{isPublic:true,status:'open'},limit:100,order:[['createdAt','DESC']]});return rows.filter(r=>r.document.players.length<r.document.config.capacity).map(r=>({code:r.code,name:r.document.config.name,theme:r.document.config.theme,format:r.document.config.format,players:r.document.players.length,capacity:r.document.config.capacity}));}));
+router.get('/feed',wrap(async()=>{const rows=await A.Competition.findAll({where:{isPublic:true,status:'open'},limit:100,order:[['createdAt','DESC']]});return rows.filter(r=>r.document.players.length<r.document.config.capacity).map(r=>({code:r.code,name:r.document.config.name,theme:r.document.config.theme,format:r.document.config.format,kind:r.document.config.kind??'tournament',players:r.document.players.length,capacity:r.document.config.capacity}));}));
 router.get('/ranking',wrap(async()=>{const rows=await A.Rating.findAll({order:[['rating','DESC']],limit:100});return rows.map(r=>({userId:r.userId,rating:Number(r.rating)}));}));
 router.post('/link',wrap(async req=>{await A.linkGuest(req.body.guestToken,await A.identity(token(req)));return {ok:true};}));
+router.post('/friendlies',rateLimit({windowMs:60000,limit:5}),wrap(async req=>A.create(await A.identity(token(req)),req.body,{friendly:true})));
 router.post('/tournaments',rateLimit({windowMs:60000,limit:5}),wrap(async req=>A.create(await A.identity(token(req)),req.body)));
 router.get('/tournaments/:code',wrap(async req=>{const id=await A.identity(token(req));const view=await A.loadView(code(req),id,recovery(req));if(!view.me&&!view.admin&&!view.config.isPublic)throw Error('Torneo privado: incorporáte con el código');return view;}));
 router.post('/tournaments/:code/join',wrap(async req=>{await A.join(code(req),await A.identity(token(req)));A.emitView(code(req));return {ok:true};}));

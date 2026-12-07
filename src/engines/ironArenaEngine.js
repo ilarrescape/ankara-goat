@@ -1,5 +1,5 @@
 'use strict';
-// Física portada del IronArena V31 suministrado: geometría, colisiones, escombros y estrellas.
+// Física portada del IronArena V31 suministrado: geometría, colisiones y estrellas (sin tribunas ni escombros).
 // Instancia sin DOM. El transporte de red y la persistencia se implementan aparte.
 const { randomInt } = require('node:crypto');
 const {goalSize,scoreMatch,timedGroups,survivalGroups}=require('../services/ironArenaRules');
@@ -14,8 +14,8 @@ function createArena({participants,mode='survival',durationSeconds=180,lives=5,p
  let playing=true,ended=false,elapsed=0,clock=0,tickNo=0,result=null,eliminations=[],events=[];
  const emit=(type,data={})=>{if(events.length>=100)events.shift();events.push({type,tick:tickNo,...data});};
  const setStatus=()=>{};
- const triggerPlatformShake=(speed,nx,ny)=>emit('shake',{speed,nx,ny});
- const playBounceSound=(kind,speed)=>emit('impact',{kind,speed});
+ // El mismo evento cosmético de audio transporta el impacto visual; sin mensajes extra.
+ const playBounceSound=(kind,speed,nx,ny,shakeSpeed)=>emit('impact',{kind,speed,nx:Math.round(nx*1000)/1000,ny:Math.round(ny*1000)/1000,shakeSpeed:Math.round(shakeSpeed)});
  const spawnImpactSparks=()=>{};
 const C={x:450,y:355},R=345,COLS=['#68deff','#ff6896','#ffd060','#bd99ff'],NAMES=['P1','P2','P3','P4'];
 const BALL_R=9,STRIKER_R=21,BASE_GOAL=100,GOAL_STEP=30,SPRING_BOOST=1.16,MAX_BALL_SPEED=1100;
@@ -25,7 +25,6 @@ const RECT_AREA_DEPTH=82;
 const RECT_AREA_WIDTH_FACTOR=.62;
 const RECT_AREA_COLORS=['#68deff','#ff78b6','#f6d65f','#b99bff'];
 const AREA_RADIUS_PADDING=STRIKER_R+0.6;
-const STAND_FLOORS=4,STAND_COLUMNS=6,STAND_DAMAGE_SPEED=430,MAX_ARENA_DEBRIS=18;
 const verts=Array.from({length:8},(_,i)=>{let a=-Math.PI*5/8+i*Math.PI/4;return{x:C.x+R*Math.cos(a),y:C.y+R*Math.sin(a)};});
 const walls=Array.from({length:8},(_,i)=>{let a=verts[i],b=verts[(i+1)%8],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};let nx=(C.x-mid.x),ny=(C.y-mid.y),nlen=Math.hypot(nx,ny);return{a,b,len,tx:dx/len,ty:dy/len,mid,nx:nx/nlen,ny:ny/nlen,owner:-1};});
 // La caja en coordenadas locales s (paralela a la pared) y h (hacia el centro)
@@ -78,112 +77,18 @@ function assignPlayers(count){
  }
 
 }
-function initStands(){
- stands=walls.map((w,wi)=>({wall:wi,segments:Array.from({length:STAND_FLOORS},()=>Array.from({length:STAND_COLUMNS},()=>1)),damageCooldown:0}));
- fallingDebris=[]; arenaDebris=[];
-}
-function standCenterForSegment(w,floor,col){
- const colStep=w.len/STAND_COLUMNS;
- const offset=(col+.5)*colStep-w.len/2;
- const depth=32+floor*21;
- return {x:w.mid.x+w.tx*offset-w.nx*depth,y:w.mid.y+w.ty*offset-w.ny*depth,z:28+floor*18};
-}
-function spawnStandDebris(w,floor,col,pieces=2){
- const base=standCenterForSegment(w,floor,col);
- for(let i=0;i<pieces;i++){
-  const jitter=(Math.random()-.5)*12;
-  const size=8+Math.random()*7;
-  const landDepth=38+Math.random()*90;
-  const landOffset=(Math.random()-.5)*(w.len*.52);
-  const land={x:w.mid.x+w.tx*landOffset+w.nx*landDepth,y:w.mid.y+w.ty*landOffset+w.ny*landDepth};
-  const travelTime=.65+Math.random()*.35;
-  fallingDebris.push({
-   x:base.x+w.tx*jitter,
-   y:base.y+w.ty*jitter,
-   z:base.z+12+Math.random()*12,
-   startX:base.x+w.tx*jitter,
-   startY:base.y+w.ty*jitter,
-   startZ:base.z+12,
-   landX:land.x,
-   landY:land.y,
-   totalTime:travelTime,
-   t:0,
-   size,spin:(Math.random()-.5)*2.2,rot:Math.random()*Math.PI*2,color:'#97b0c4',glow:'#e7f2ff'
-  });
- }
-}
-function damageStand(wallIndex,impactSpeed){
- if(impactSpeed<STAND_DAMAGE_SPEED)return;
- const stand=stands[wallIndex]; if(!stand) return;
- const hits=impactSpeed>700?2:1;
- for(let n=0;n<hits;n++){
-  const candidates=[];
-  for(let f=STAND_FLOORS-1;f>=0;f--)for(let c=0;c<STAND_COLUMNS;c++)if(stand.segments[f][c])candidates.push([f,c]);
-  if(!candidates.length)break;
-  const pick=candidates[Math.floor(Math.random()*Math.min(candidates.length,Math.max(2,Math.ceil(candidates.length*.55))))];
-  const [f,c]=pick; stand.segments[f][c]=0; spawnStandDebris(walls[wallIndex],f,c,2+(impactSpeed>760?1:0));
- }
-}
-function collideBallDebris(){
- for(let i=arenaDebris.length-1;i>=0;i--){
-  const d=arenaDebris[i];
-  const dx=ball.x-d.x,dy=ball.y-d.y,limit=BALL_R+d.radius,dist=Math.hypot(dx,dy)||.0001;
-  if(dist<limit){
-   const nx=dx/dist,ny=dy/dist;
-   ball.x=d.x+nx*(limit+.55); ball.y=d.y+ny*(limit+.55);
-   const dot=ball.vx*nx+ball.vy*ny;
-   if(dot<0){ ball.vx-=2*dot*nx; ball.vy-=2*dot*ny; }
-   ball.vx*=0.978; ball.vy*=0.978;
-   if(dot<-5 && (d.hitCooldown||0)<=0){
-    d.rot+=0.12;
-    d.hits=(d.hits||0)+1;
-    d.flash=.22;
-    d.hitCooldown=.14;
-    playBounceSound('debris',-dot);
-    if(d.hits>=2) arenaDebris.splice(i,1);
-    else d.shade='#d9534f';
-    triggerPlatformShake(Math.abs(dot)*.7,nx,ny);
-   }
-  }
- }
-}
-function updateDebris(dt){
- for(let i=fallingDebris.length-1;i>=0;i--){
-  const d=fallingDebris[i];
-  d.t=Math.min(d.totalTime,d.t+dt);
-  const u=d.t/d.totalTime;
-  d.x=d.startX+(d.landX-d.startX)*u;
-  d.y=d.startY+(d.landY-d.startY)*u;
-  const apex=Math.max(42,d.startZ+48);
-  d.z=(1-u)*(1-u)*d.startZ + 2*(1-u)*u*apex + u*u*2;
-  d.rot+=d.spin*dt;
-  if(u>=1){
-   const pt={x:d.landX,y:d.landY};
-   if(insidePoly(pt,verts) && !arenaDebris.some(a=>Math.hypot(a.x-pt.x,a.y-pt.y)<a.radius+12) && arenaDebris.length<MAX_ARENA_DEBRIS){
-     arenaDebris.push({x:pt.x,y:pt.y,radius:clamp(d.size*.76,7,15),rot:d.rot,shade:'#7f95a8',hits:0,flash:0,hitCooldown:0});
-   }
-   fallingDebris.splice(i,1);
-  }
- }
- for(const d of arenaDebris){if(d.flash>0)d.flash=Math.max(0,d.flash-dt);if(d.hitCooldown>0)d.hitCooldown=Math.max(0,d.hitCooldown-dt);}
- for(const s of stands) if(s.damageCooldown>0)s.damageCooldown=Math.max(0,s.damageCooldown-dt);
-}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function closestOnSegment(p,a,b){let dx=b.x-a.x,dy=b.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy),0,1);return{x:a.x+dx*t,y:a.y+dy*t,t};}
 function insidePoly(p,poly){let sign=0;for(let i=0;i<poly.length;i++){let a=poly[i],b=poly[(i+1)%poly.length],cross=(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);if(Math.abs(cross)<.00001)continue;if(sign===0)sign=Math.sign(cross);else if(sign*Math.sign(cross)<0)return false;}return true;}
+const sectorEdges=new WeakMap();
 function keepInsideSector(point,poly){
- const signedArea=poly.reduce((sum,a,i)=>{
-  const b=poly[(i+1)%poly.length];return sum+a.x*b.y-a.y*b.x;
- },0);
- const orientation=signedArea>=0?1:-1;
+ let edges=sectorEdges.get(poly);
+ if(!edges){const signedArea=poly.reduce((sum,a,i)=>{const b=poly[(i+1)%poly.length];return sum+a.x*b.y-a.y*b.x;},0);const orientation=signedArea>=0?1:-1;edges=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],ex=b.x-a.x,ey=b.y-a.y,length=Math.hypot(ex,ey);if(length>=1e-5)edges.push({x:a.x,y:a.y,nx:-ey/length*orientation,ny:ex/length*orientation});}sectorEdges.set(poly,edges);}
  let out={x:point.x,y:point.y};
  for(let pass=0;pass<10;pass++){
   let maxPush=0;
-  for(let i=0;i<poly.length;i++){
-   const a=poly[i],b=poly[(i+1)%poly.length];
-   const ex=b.x-a.x,ey=b.y-a.y,length=Math.hypot(ex,ey);
-   if(length<1e-5)continue;
-   const nx=-ey/length*orientation,ny=ex/length*orientation;
+  for(const a of edges){
+   const {nx,ny}=a;
    const distance=(out.x-a.x)*nx+(out.y-a.y)*ny;
    if(distance<STRIKER_R){
     const push=STRIKER_R-distance;
@@ -204,7 +109,7 @@ function keepOutsideMarkedAreas(point){
   let altered=false;
   for(const w of walls){
    if(w.owner<0)continue;
-   const a=getRectAreaForWall(w);
+   const a={half:w.len*RECT_AREA_WIDTH_FACTOR/2,depth:RECT_AREA_DEPTH};
    const relX=out.x-w.mid.x, relY=out.y-w.mid.y;
    const s=relX*w.tx+relY*w.ty,h=relX*w.nx+relY*w.ny;
    const closestS=clamp(s,-a.half,a.half),closestH=clamp(h,0,a.depth);
@@ -256,8 +161,7 @@ function bounceWall(w){
  const dot=ball.vx*w.nx+ball.vy*w.ny;
  const p=w.owner>=0?players[w.owner]:null;
  const isSpring=!p||!p.alive;
- if(dot<0){triggerPlatformShake(-dot*(isSpring?1.12:1),w.nx,w.ny);playBounceSound('wall',-dot*(isSpring?1.08:1));spawnImpactSparks(ball.x-w.nx*BALL_R,ball.y-w.ny*BALL_R,w.nx,w.ny,-dot);}
- if(dot<0 && -dot>STAND_DAMAGE_SPEED)damageStand(walls.indexOf(w),-dot*(isSpring?1.08:1));
+ if(dot<0){playBounceSound('wall',-dot*(isSpring?1.08:1),w.nx,w.ny,-dot*(isSpring?1.12:1));spawnImpactSparks(ball.x-w.nx*BALL_R,ball.y-w.ny*BALL_R,w.nx,w.ny,-dot);}
  if(dot<0){ball.vx-=2*dot*w.nx;ball.vy-=2*dot*w.ny;}
  if(isSpring){
   const speed=Math.min(MAX_BALL_SPEED,Math.hypot(ball.vx,ball.vy)*SPRING_BOOST);
@@ -336,7 +240,6 @@ function advanceBall(dt){
 function physics(dt){
 
  if(springFlash.time>0)springFlash.time-=dt;
- updateDebris(dt);
  if(!playing)return;
  movePlayers(dt);
  if(serveDelay>0){serveDelay-=dt;return;}
@@ -356,8 +259,7 @@ function physics(dt){
     let dot=ball.vx*nx+ball.vy*ny;
     if(dot<80){
      // El impacto de una ficha también hace oscilar la plataforma según su potencia.
-     if(dot<0)triggerPlatformShake(-dot*1.12,nx,ny);
-     playBounceSound('paddle',Math.max(180,-dot));
+     playBounceSound('paddle',Math.max(180,-dot),nx,ny,Math.max(0,-dot*1.12));
      let speed=Math.min(590,Math.max(310,Math.hypot(ball.vx,ball.vy)*1.025));
      let vx=ball.vx-2*Math.min(0,dot)*nx,vy=ball.vy-2*Math.min(0,dot)*ny;
      vx+=nx*75;vy+=ny*75;
@@ -366,7 +268,6 @@ function physics(dt){
     }
    }
   }
-  collideBallDebris();
   if(containBall())break;
   if(star&&Math.hypot(ball.x-star.x,ball.y-star.y)<BALL_R+star.radius){
    star=null;
@@ -415,13 +316,25 @@ function spawnStar(){
  function openRoulette(owner){if(!powerUps||!players[owner]?.alive)return;playing=false;roulette={owner,deadline:clock+8};emit('roulette',{owner:players[owner].identity});}
  function choosePowerUp(identity,target){if(!roulette||players[roulette.owner].identity!==identity)throw Error('Ruleta no autorizada');const p=players.find(x=>x.identity===target&&x.alive);if(!p)throw Error('Objetivo inválido');const values=[1,-1,2,-2,3,-3,4,-4,5,-5];const delta=values[randomInt(values.length)];roulette=null;playing=true;p.remainingLives=clamp(p.remainingLives+delta,0,lives);emit('powerup',{target,delta,remainingLives:p.remainingLives});if(p.remainingLives===0)eliminate([p]);if(!ended)resetBall();return delta;}
  function input(identity,data){const p=players.find(x=>x.identity===identity);if(ended||!p?.alive||!p.connected||!data||!['direction','target'].includes(data.kind)||!Number.isSafeInteger(data.seq)||data.seq<=p.lastSeq||!Number.isFinite(data.x)||!Number.isFinite(data.y))return false;const max=data.kind==='direction'?1:2000;if(Math.abs(data.x)>max||Math.abs(data.y)>max)return false;p.lastSeq=data.seq;p.input={kind:data.kind,x:data.x,y:data.y};return true;}
+ function clearInput(identity){const p=players.find(x=>x.identity===identity);if(p)p.input=null;}
  function setConnected(identity,connected){const p=players.find(x=>x.identity===identity);if(!p||!p.alive||ended)return false;p.connected=Boolean(connected);p.input=null;if(connected)p.lastSeq=-1;return true;}
  function abandon(identity){const p=players.find(x=>x.identity===identity);if(!p||!p.alive||ended)return false;eliminate([p],true);return true;}
  function step(){if(ended)return;const dt=1/60;tickNo++;clock=tickNo/60;const expired=[];for(const p of players){if(p.alive&&!p.connected){p.disconnectTicks++;if(p.disconnectTicks>=3600)expired.push(p);}}if(expired.length)eliminate(expired,true);if(ended)return;if(roulette&&clock>=roulette.deadline){const p=players[roulette.owner];if(p?.alive)choosePowerUp(p.identity,p.identity);}if(ended)return;if(playing){elapsed+=dt;physics(dt);}if(mode==='timed'&&elapsed+1e-7>=durationSeconds)finish();}
  function snapshot(){return structuredClone({mode,elapsed,clock,tickNo,ended,playing,ball,serveDelay,players:players.map(({input,lastSeq,...p})=>p),walls,stands,fallingDebris,arenaDebris,star,roulette,result});}
+ // Estado visual autocontenido: evita clonar datos físicos internos y enviar
+ // geometría fija de paredes o trayectorias privadas de escombros en cada paquete.
+ function networkSnapshot(){
+  const n=v=>Math.round(v*100)/100;
+  return {mode,elapsed:n(elapsed),clock:n(clock),tickNo,ended,playing,serveDelay:n(serveDelay),
+   ball:{x:n(ball.x),y:n(ball.y),vx:n(ball.vx),vy:n(ball.vy)},
+   players:players.map(p=>({id:p.id,identity:p.identity,label:p.label,color:p.color,owned:p.owned.slice(),poly:p.poly.map(v=>({...v})),start:p.start,end:p.end,x:n(p.x),y:n(p.y),goals:p.goals,goalWidth:p.goalWidth,remainingLives:p.remainingLives,alive:p.alive,connected:p.connected,abandoned:p.abandoned,correct:p.correct})),
+   walls:walls.map(w=>({owner:w.owner})),stands:[],fallingDebris:[],arenaDebris:[],
+   star:star?{...star}:null,roulette:roulette?{...roulette}:null,result:result?result.map(r=>({...r})):null};
+ }
+
  assignPlayers(participants.length);
  for(const [i,p] of players.entries()){const entry=participants[i];p.identity=entry.id;p.label=String(entry.name??NAMES[i]).slice(0,60);p.correct=trivia?Number(entry.correct??0):0;p.goalWidth=goalSize(trivia?Number(entry.errors??0):0,goalConfig);if(p.goalWidth>walls[p.owned[0]].len-2*BALL_R)throw Error('Arco excede geometría');p.remainingLives=lives;p.connected=true;p.disconnectTicks=Math.min(3599,Math.max(0,Math.floor(Number(entry.disconnectTicks??0))));p.abandoned=false;p.input=null;p.lastSeq=-1;}
- initStands();resetBall();if(powerUps)startStarCycle();
- return {step,input,setConnected,abandon,choosePowerUp,snapshot,drainEvents:()=>events.splice(0)};
+ resetBall();if(powerUps)startStarCycle();
+ return {step,input,clearInput,setConnected,abandon,choosePowerUp,snapshot,networkSnapshot,drainEvents:()=>events.splice(0)};
 }
 module.exports={createArena};
