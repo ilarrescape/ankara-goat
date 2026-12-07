@@ -1,0 +1,27 @@
+{
+  "browser_mock": [
+    {
+      "first": 56.299999999813735,
+      "displacement": 43.75,
+      "backward": 0,
+      "inputs": 35
+    },
+    {
+      "first": 13.100000000558794,
+      "displacement": 50,
+      "backward": 0,
+      "inputs": 22
+    }
+  ],
+  "mouse": [
+    {
+      "first": 10.5,
+      "displacement": 88
+    },
+    {
+      "first": 12.200000000186265,
+      "displacement": 88
+    }
+  ],
+  "errors": []
+}

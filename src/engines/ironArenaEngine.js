@@ -244,9 +244,9 @@ function spawnStar(){
  function choosePowerUp(identity,target){if(!roulette||players[roulette.owner].identity!==identity)throw Error('Ruleta no autorizada');const p=players.find(x=>x.identity===target&&x.alive);if(!p)throw Error('Objetivo inválido');const values=[1,-1,2,-2,3,-3,4,-4,5,-5];const delta=values[randomInteger(values.length)];roulette=null;playing=true;p.remainingLives=clamp(p.remainingLives+delta,0,lives);emit('powerup',{target,delta,remainingLives:p.remainingLives});if(p.remainingLives===0)eliminate([p]);if(!ended)resetBall();return delta;}
  function input(identity,data){const p=players.find(x=>x.identity===identity);if(ended||!p?.alive||!p.connected||!data||!['direction','target'].includes(data.kind)||!Number.isSafeInteger(data.seq)||data.seq<=p.lastSeq||!Number.isFinite(data.x)||!Number.isFinite(data.y))return false;const max=data.kind==='direction'?1:2000;if(Math.abs(data.x)>max||Math.abs(data.y)>max)return false;p.lastSeq=data.seq;p.input={kind:data.kind,x:data.x,y:data.y};return true;}
  function clearInput(identity){const p=players.find(x=>x.identity===identity);if(p)p.input=null;}
- function setConnected(identity,connected){const p=players.find(x=>x.identity===identity);if(!p||!p.alive||ended)return false;p.connected=Boolean(connected);p.input=null;if(connected)p.lastSeq=-1;return true;}
+ function setConnected(identity,connected){const p=players.find(x=>x.identity===identity);if(!p||!p.alive||ended)return false;p.connected=Boolean(connected);p.input=null;if(connected){p.lastSeq=-1;p.appliedSeq=-1;}return true;}
  function abandon(identity){const p=players.find(x=>x.identity===identity);if(!p||!p.alive||ended)return false;eliminate([p],true);return true;}
- function step(){if(ended)return;ballPath=[];const dt=1/60;tickNo++;clock=tickNo/60;const expired=[];for(const p of players){if(p.alive&&!p.connected){p.disconnectTicks++;if(p.disconnectTicks>=3600)expired.push(p);}}if(expired.length)eliminate(expired,true);if(ended)return;if(roulette&&clock>=roulette.deadline){const p=players[roulette.owner];if(p?.alive)choosePowerUp(p.identity,p.identity);}if(ended)return;if(playing){elapsed+=dt;physics(dt);}if(mode==='timed'&&elapsed+1e-7>=durationSeconds)finish();}
+ function step(){if(ended)return;ballPath=[];const dt=1/60;tickNo++;clock=tickNo/60;const expired=[];for(const p of players){if(p.alive&&!p.connected){p.disconnectTicks++;if(p.disconnectTicks>=3600)expired.push(p);}}if(expired.length)eliminate(expired,true);if(ended)return;if(roulette&&clock>=roulette.deadline){const p=players[roulette.owner];if(p?.alive)choosePowerUp(p.identity,p.identity);}if(ended)return;if(playing){elapsed+=dt;physics(dt);}for(const p of players)if(p.alive&&p.connected)p.appliedSeq=p.lastSeq;if(mode==='timed'&&elapsed+1e-7>=durationSeconds)finish();}
  function snapshot(){return structuredClone({mode,elapsed,clock,tickNo,ended,playing,ball,serveDelay,serveId,players:players.map(({input,lastSeq,...p})=>p),walls,stands:[],fallingDebris:[],arenaDebris:[],star,roulette,result});}
  // Estado visual autocontenido: evita clonar datos físicos internos y enviar
  // geometría fija de paredes o trayectorias privadas de escombros en cada paquete.
@@ -256,6 +256,7 @@ function spawnStar(){
   return {t:tickNo,e:n(elapsed),s:serveId,d:n(serveDelay),a:playing?1:0,z:ended?1:0,
    b:[n(ball.x),n(ball.y),n(ball.vx),n(ball.vy)],
    p:players.map(p=>[n(p.x),n(p.y),p.alive?1:0,p.connected?1:0,p.goals,p.remainingLives,p.abandoned?1:0]),
+   q:players.map(p=>p.appliedSeq),
    k:ballPath.map(([t,x,y])=>[Math.round(t*10000)/10000,n(x),n(y)]),
    star:star?[n(star.x),n(star.y),star.radius]:null,r:roulette?{...roulette}:null,
    ...(ended?{result}:{} )};
@@ -263,14 +264,14 @@ function spawnStar(){
  function networkSnapshot(){
   const n=v=>Math.round(v*100)/100;
   return {mode,elapsed:n(elapsed),clock:n(clock),tickNo,ended,playing,serveDelay:n(serveDelay),serveId,
-   ball:{x:n(ball.x),y:n(ball.y),vx:n(ball.vx),vy:n(ball.vy)},
+   ball:{x:n(ball.x),y:n(ball.y),vx:n(ball.vx),vy:n(ball.vy)},inputAcks:players.map(p=>p.appliedSeq),
    players:players.map(p=>({id:p.id,identity:p.identity,label:p.label,color:p.color,owned:p.owned.slice(),poly:p.poly.map(v=>({...v})),start:p.start,end:p.end,x:n(p.x),y:n(p.y),goals:p.goals,goalWidth:p.goalWidth,remainingLives:p.remainingLives,alive:p.alive,connected:p.connected,abandoned:p.abandoned,correct:p.correct})),
    walls:walls.map(w=>({owner:w.owner})),stands:[],fallingDebris:[],arenaDebris:[],
    star:star?{...star}:null,roulette:roulette?{...roulette}:null,result:result?result.map(r=>({...r})):null};
  }
 
  assignPlayers(participants.length);
- for(const [i,p] of players.entries()){const entry=participants[i];p.identity=entry.id;p.label=String(entry.name??NAMES[i]).slice(0,60);p.correct=trivia?Number(entry.correct??0):0;p.goalWidth=goalSize(trivia?Number(entry.errors??0):0,goalConfig);if(p.goalWidth>walls[p.owned[0]].len-2*BALL_R)throw Error('Arco excede geometría');p.remainingLives=lives;p.connected=true;p.disconnectTicks=Math.min(3599,Math.max(0,Math.floor(Number(entry.disconnectTicks??0))));p.abandoned=false;p.input=null;p.lastSeq=-1;}
+ for(const [i,p] of players.entries()){const entry=participants[i];p.identity=entry.id;p.label=String(entry.name??NAMES[i]).slice(0,60);p.correct=trivia?Number(entry.correct??0):0;p.goalWidth=goalSize(trivia?Number(entry.errors??0):0,goalConfig);if(p.goalWidth>walls[p.owned[0]].len-2*BALL_R)throw Error('Arco excede geometría');p.remainingLives=lives;p.connected=true;p.disconnectTicks=Math.min(3599,Math.max(0,Math.floor(Number(entry.disconnectTicks??0))));p.abandoned=false;p.input=null;p.lastSeq=-1;p.appliedSeq=-1;}
  for(const p of players){const position=allowedPosition(p,p,walls);p.x=position.x;p.y=position.y;}
  resetBall();if(powerUps)startStarCycle();
  return {step,input,clearInput,setConnected,abandon,choosePowerUp,snapshot,networkSnapshot,motionFrame,drainEvents:()=>events.splice(0)};

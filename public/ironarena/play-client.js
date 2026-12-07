@@ -486,35 +486,46 @@ function draw(){
  ctx.fillStyle='#050505';ctx.fillRect(0,0,900,710);
  ctx.save();try{ctx.transform(...transform);ctx.drawImage(staticCanvas,0,0,900,710);drawSceneObjects();}finally{ctx.restore();}
 }
-let netRtt=80,rttMeasured=false,lastInputSignature='',lastSent=0,frameCount=0;
-const timeline=ArenaMotion.createTimeline({delayTicks:3});
-const predictor=ArenaMovement.createLocalPredictor();let localVisual=null;
+let netRtt=80,rttMeasured=false,nextInputAt=0,frameCount=0;
+const timeline=ArenaMotion.createTimeline({delayTicks:2});
+const predictor=ArenaInputPrediction.create();let localVisual=null;
 let lastVisualTick=-1,lastServeId=null,frameGeometry=null,pendingEffects=[];
 function currentInput(){
  const dx=Number(Boolean(keys.arrowright||keys.d))-Number(Boolean(keys.arrowleft||keys.a)),dy=Number(Boolean(keys.arrowdown||keys.s))-Number(Boolean(keys.arrowup||keys.w));
  if(dx||dy){const a=unproject(450+CAMERA.panX,VIEW.cy),b=unproject(450+CAMERA.panX+dx*30,VIEW.cy+dy*30),norm=Math.max(.001,Math.hypot(b.x-a.x,b.y-a.y));return {kind:'direction',x:(b.x-a.x)/norm,y:(b.y-a.y)/norm};}
  return mouse.active?{kind:'target',x:clamp(mouse.x,-2000,2000),y:clamp(mouse.y,-2000,2000)}:{kind:'direction',x:0,y:0};
 }
+function reconcileInput(now){
+ const latest=timeline.latest(),own=players.findIndex(p=>p.identity===onlineMe);
+ if(own<0||!latest)return -1;
+ predictor.reconcile({player:players[own],frame:latest,index:own,walls,now});
+ return own;
+}
 function sendInput(){
- const newest=timeline.latest(),index=players.findIndex(p=>p.identity===onlineMe);
- if(!matchReady||!onlineSocket.connected||document.hidden||index<0||!newest?.p[index]?.[2]||!newest.p[index][3]||newest.z)return;
- const i=newest.a?currentInput():{kind:'direction',x:0,y:0};const now=performance.now(),signature=i.kind+':'+i.x.toFixed(2)+':'+i.y.toFixed(2);
- const changed=signature!==lastInputSignature,neutral=i.kind==='direction'&&!i.x&&!i.y;
- if(!changed&&now-lastSent<(neutral?100:45))return;
- if(now-lastSent<16&&!(changed&&neutral))return;
- lastSent=now;lastInputSignature=signature;
- // A changed control is promptly sent; heartbeats remain disposable.
- (changed?onlineSocket:onlineSocket.volatile).emit('input',{...i,seq:++onlineSeq});
+ if(!matchReady||!onlineSocket.connected||document.hidden)return;
+ const now=performance.now(),newest=timeline.latest(),index=reconcileInput(now);
+ if(index<0||!newest?.p[index]?.[2]||!newest.p[index][3]||newest.z||!newest.a)return;
+ // Single 60Hz clock for both input and prediction; event handlers can wake
+ // it, but cannot generate extra simulation steps or replay old mouse moves.
+ if(nextInputAt&&now+0.5<nextInputAt)return;
+ const period=1000/60;
+ nextInputAt=nextInputAt&&now-nextInputAt<period?nextInputAt+period:now+period;
+ const i=currentInput(),seq=++onlineSeq;
+ if(timeline.age(now)<=500)predictor.command({player:players[index],input:i,seq,walls,now});
+ // Every packet is the current state, not a queued key event. A missed packet
+ // is replaced by the next one, including key releases and pointer stops.
+ onlineSocket.volatile.emit('input',{...i,seq});
 }
 let rafId=0;
 function scheduleFrame(){if(!document.hidden&&!rafId)rafId=requestAnimationFrame(loop);}
 function loop(t){
  rafId=0;if(document.hidden){last=0;return;}
- const focused=document.hasFocus();if(!focused&&last&&t-last<30){scheduleFrame();return;}
+ const focused=document.hasFocus();
+ sendInput();
  const real=last?t-last:16.7,dt=Math.min(.05,real/1000);last=t;frameAvg=frameAvg*.95+Math.min(real,150)*.05;
  if(quality==='auto'){if(frameAvg>26){slowFrames++;fastFrames=0;if(slowFrames>40)autoLow=true;}else if(frameAvg<19){fastFrames++;slowFrames=0;if(fastFrames>240)autoLow=false;}else{slowFrames=0;fastFrames=0;}}
  renderLow=quality==='low'||(quality==='auto'&&autoLow)||!focused;
- if(t-lastFrameStats>1000){$('net-info').textContent=(onlineSocket.connected?(rttMeasured?Math.round(netRtt)+' ms · ':'Midiendo latencia · '):'Sin conexión · ')+Math.round(1000/frameAvg)+' FPS';lastFrameStats=t;}
+ if(t-lastFrameStats>1000){const stat=predictor.stats(t),age=timeline.age(t);$('net-info').title=`Antigüedad del último estado: ${Number.isFinite(age)?Math.round(age)+' ms':'sin datos'} · Entradas pendientes: ${stat.pending}`;$('net-info').textContent=(onlineSocket.connected?(rttMeasured?'RTT '+Math.round(netRtt)+' ms · ':'Midiendo latencia · ')+(predictor.stats(t).ackMs===null?'':'entrada '+Math.round(predictor.stats(t).ackMs)+' ms · '):'Sin conexión · ')+Math.round(1000/frameAvg)+' FPS'+(matchReady&&timeline.age(t)>250?' · red demorada':'');lastFrameStats=t;}
  updateCamera(dt);if(!lowFx())updateSparks(dt);else if(sparks.length)sparks=[];
  const frame=timeline.sample(t);
  if(frame&&frameGeometry){
@@ -522,7 +533,7 @@ function loop(t){
   const previousTick=lastVisualTick;lastVisualTick=frame.t;
   updateFromFrame(frame);
   const own=players.findIndex(p=>p.identity===onlineMe),latest=timeline.latest();
-  localVisual=own<0?null:predictor.sample({player:players[own],latest:latest.p[own],input:currentInput(),dt,walls,ball,ageMs:timeline.age(t),rttMs:netRtt,active:matchReady&&onlineSocket.connected&&focused&&Boolean(latest.a)&&!latest.z&&Boolean(frame.a)&&!frame.z});
+  localVisual=own<0||!matchReady||!onlineSocket.connected?null:predictor.sample({player:players[own],dt,walls,input:currentInput(),ageMs:timeline.age(t)});
   while(pendingEffects.length&&pendingEffects[0].tick<=frame.t){const e=pendingEffects.shift();if(frame.t-e.tick<18){if(e.type==='impact'){if(Number.isFinite(e.nx)&&Number.isFinite(e.ny)&&Number.isFinite(e.shakeSpeed))triggerPlatformShake(e.shakeSpeed,e.nx,e.ny);playBounceSound(e.kind,e.speed);if(focused&&!lowFx())spawnImpactSparks(ball.x,ball.y,e.nx,e.ny,e.speed,e.kind==='paddle');}else if(e.type==='powerup')setStatus('Ruleta: '+(players.find(p=>p.identity===e.target)?.label||'Jugador')+' '+(e.delta>0?'+':'')+e.delta+' vidas');}}
   if(frame.t!==previousTick&&playing&&serveDelay<=0){if(frameCount++%2===0){updateBallTrail(dt);if(lowFx()&&ballTrail.length>8)ballTrail.splice(0,ballTrail.length-8);}}else if(!playing||serveDelay>0)fadeBallTrail();
   updatePlatformShake(dt);draw();
@@ -629,7 +640,7 @@ let onlineMe=null,onlineMode='survival',onlineSeq=0,matchReady=false;
 const params=new URLSearchParams(location.search),onlineCode=params.get('code'),onlineMatch=params.get('match');
 const onlineToken=localStorage.getItem('arena_mode')==='guest'?localStorage.getItem('arena_guest'):localStorage.getItem('ankara_token')||localStorage.getItem('arena_guest');
 const crestCache=new Map();function crestImage(url){if(!url||!/^https?:\/\/|^\/(?!\/)/i.test(url))return null;if(!crestCache.has(url)){const im=new Image();im.src=url;crestCache.set(url,im);}return crestCache.get(url);}
-const friendly=params.get('friendly')==='1';const resultLobbyUrl='/ironarena/tournaments.html?code='+encodeURIComponent(onlineCode||'')+'&v=20261207-5';
+const friendly=params.get('friendly')==='1';const resultLobbyUrl='/ironarena/tournaments.html?code='+encodeURIComponent(onlineCode||'')+'&v=20261207-6';
 $('return-tournament').textContent=friendly?'← Sala amistosa':'← Torneo';$('return-tournament').href=resultLobbyUrl+'&stay='+encodeURIComponent(onlineMatch||'');
 $('settings-toggle').onclick=()=>{const panel=$('match-settings');panel.hidden=!panel.hidden;$('settings-toggle').setAttribute('aria-expanded',String(!panel.hidden));};
 $('render-quality').value=['auto','high','low'].includes(quality)?quality:'low';$('render-quality').onchange=e=>{quality=e.target.value;localStorage.setItem('ironarena_render_quality_v32',quality);staticKey='';};
@@ -646,15 +657,15 @@ function resetTimeline(s){
  scoreboardKey='';geometryKey='';staticKey='';timeline.push([ArenaMotion.fromState(s)],performance.now());
 }
 onlineSocket.on('connect',()=>{
- matchReady=false;onlineSeq=0;lastSent=0;rttMeasured=false;lastInputSignature='';
+ matchReady=false;onlineSeq=0;nextInputAt=0;rttMeasured=false;
  onlineSocket.emit('watch',{code:onlineCode,recovery:localStorage.getItem('arena_recovery_'+onlineCode)},r=>{
   if(!r.ok)return report(r);
-  onlineSocket.emit('match',{matchId:onlineMatch,protocol:3},m=>{if(!m.ok){report(m);return;}onlineMe=m.me;quit.disabled=!onlineMe;if(m.state)resetTimeline(m.state);matchReady=true;sendInput();setStatus(onlineMe?'Conectado · controlá tu ficha':'Modo espectador');});
+  onlineSocket.emit('match',{matchId:onlineMatch,protocol:4},m=>{if(!m.ok){report(m);return;}if(m.protocol!==4){setStatus('El servidor todavía utiliza una versión anterior. Actualizá el backend y recargá.');return;}onlineMe=m.me;quit.disabled=!onlineMe;if(m.state)resetTimeline(m.state);matchReady=true;sendInput();setStatus(onlineMe?'Conectado · controlá tu ficha':'Modo espectador');});
  });
 });
 onlineSocket.on('connect_error',e=>setStatus(e.message));onlineSocket.on('disconnect',()=>{matchReady=false;predictor.clear();localVisual=null;keys={};mouse.active=false;pendingEffects=[];setStatus('Conexión perdida. Intentando recuperar…');});
 function queueEffects(events){if(document.hidden||!matchReady||!Array.isArray(events))return;pendingEffects.push(...events.filter(e=>['impact','powerup'].includes(e.type)));pendingEffects.sort((a,b)=>a.tick-b.tick);if(pendingEffects.length>128)pendingEffects.splice(0,pendingEffects.length-128);}
-onlineSocket.on('frames',(batch,events)=>{if(matchReady&&Array.isArray(batch)){timeline.push(batch,performance.now());queueEffects(events);}});
+onlineSocket.on('frames',(batch,events)=>{if(matchReady&&Array.isArray(batch)){const now=performance.now();timeline.push(batch,now);reconcileInput(now);queueEffects(events);}});
 onlineSocket.on('effects',queueEffects);
 function updateFromFrame(f){
  // Static player metadata lives for the duration of a match. Change only the
@@ -671,9 +682,9 @@ function updateFromFrame(f){
 }
 $('roulette-spin').onclick=()=>{const btn=$('roulette-spin');btn.disabled=true;onlineSocket.emit('powerup',{target:$('roulette-target').value},r=>{report(r);if(!r.ok)btn.disabled=false;});};
 quit.onclick=()=>{if(confirm('¿Abandonar esta partida?'))onlineSocket.emit('abandon',{},report);};
-setInterval(sendInput,1000/60);
+setInterval(sendInput,8);
 setInterval(()=>{if(!onlineSocket.connected)return;const t=performance.now();onlineSocket.timeout(1500).emit('latency',{},err=>{if(!err){netRtt=performance.now()-t;rttMeasured=true;}});},3000);
-function neutralInput(){keys={};mouse.active=false;predictor.clear();localVisual=null;lastInputSignature='';if(matchReady&&onlineSocket.connected&&onlineMe)onlineSocket.emit('input',{kind:'direction',x:0,y:0,seq:++onlineSeq});}
+function neutralInput(){keys={};mouse.active=false;nextInputAt=0;if(matchReady&&onlineSocket.connected&&onlineMe){const now=performance.now(),index=reconcileInput(now),i={kind:'direction',x:0,y:0},seq=++onlineSeq;if(index>=0)predictor.command({player:players[index],input:i,seq,walls,now});onlineSocket.emit('input',{...i,seq});nextInputAt=now+1000/60;}}
 window.addEventListener('blur',neutralInput);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){SHAKE.energy=0;SHAKE.offsetX=SHAKE.offsetY=SHAKE.tiltX=SHAKE.tiltY=0;neutralInput();pendingEffects=[];if(rafId)cancelAnimationFrame(rafId);rafId=0;last=0;}else{last=0;scheduleFrame();}});
 paintWheel();scheduleFrame();
