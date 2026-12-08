@@ -60,38 +60,68 @@ function smoothAwayFromContact(p,smooth,ball,walls){
  const safe=M.safeVisualMove(p,smooth,ball);if(gap(safe,smooth)>.01)return p;
  const next=M.allowedPosition(p,smooth,walls);return gap(next,ball)>=R+35&&gap(M.safeVisualMove(p,next,ball),next)<.01?{...p,...next}:p;
 }
-// Presentation of remote paddles only. The predictive physics scene is never
-// modified. Smooth snapshot corrections away from contacts, not the impacts.
-function createRemotePresentation(){
- let poses=[],lastBall=null,lastServe=null;
- function clear(){poses=[];lastBall=null;lastServe=null;}
- return {clear,sample({scene,index,walls,dt,ageMs,serveId}){
+// Persistent presentation: interpolate remote poses on one playback clock,
+// move the local paddle toward its predicted pose, then sweep the ball against
+// those same moving paddles. No server snapshot can replace a moving rival
+// with a different speculative pose in a single render frame.
+function createPresentationScene(){
+ let scene=null,serveId=null,localHold=0,goalHold=0;
+ function clear(){scene=null;serveId=null;localHold=goalHold=0;}
+ function initialize(frame,geometry){scene=createScene(frame,null,geometry,-1);serveId=frame.s;localHold=goalHold=0;}
+ function resetServe(frame){
+  const {players,ball}=scene;serveId=frame.s;localHold=goalHold=0;scene.goalPending=false;
+  Object.assign(ball,{x:frame.b[0],y:frame.b[1],vx:frame.b[2],vy:frame.b[3]});
+  // A goal changes the ball's serve, not the paddle positions. Preserve the
+  // visible positions unless the new serve occupies that exact space.
+  for(let i=0;i<players.length;i++){const p=players[i],v=frame.p[i];if(p.alive&&gap(p,ball)<R+.15){p.x=v[0];p.y=v[1];}}
+ }
+ function contain(ball,walls,players,goal){
+  for(let pass=0;pass<5;pass++){let changed=false;for(const w of walls){const d=P.wallDistance(ball,w);if(goalSafe(w,ball,players)){if(d<0){goal(w.owner);return true;}continue;}if(d<P.BALL_R+.15){ball.x+=w.nx*(P.BALL_R+.15-d);ball.y+=w.ny*(P.BALL_R+.15-d);P.reflectWall(ball,w,!players[w.owner]?.alive);changed=true;}}if(!changed)break;}return false;
+ }
+ function advance(frame,geometry,index,walls,local,dt){
   const {players,ball}=scene;
-  const step=Math.min(.05,Math.max(0,Number.isFinite(dt)?dt:0));
-  if(lastServe!==serveId||ageMs>250){clear();lastServe=serveId;}
-  const next=players.map((p,i)=>{
-   const old=poses[i];
-   if(i===index||!p.alive||!p.connected||!old?.alive||!old?.connected||old.identity!==p.identity)return p;
-   // More than one physics step of clearance even at maximum relative speed.
-   // Use the physical pose exactly at contacts and on sudden corrections that
-   // would cross the ball. Smoothing must never create a second collision model.
-   const margin=R+35;
-   if(gap(p,ball)<margin||gap(old,ball)<margin||
-    (lastBall&&(gap(old,lastBall)<margin||gap(p,lastBall)<margin)))return p;
-   const error=gap(old,p);
-   if(error>120)return p; // discontinuity: do not chase stale positions
-   const alpha=1-Math.exp(-step/.045),fraction=error>0?Math.min(alpha,900*step/error):0;
-   const candidate=M.allowedPosition(p,{x:old.x+(p.x-old.x)*fraction,y:old.y+(p.y-old.y)*fraction},walls);
-   if(gap(candidate,ball)<margin||gap(M.safeVisualMove(p,candidate,ball),candidate)>.01||gap(M.safeVisualMove(old,candidate,ball),candidate)>.01)return p;
-   // Check the relative sweep between successive rendered ball/paddle poses.
-   // If there is a possible contact, draw the unmodified physical scene.
-   if(lastBall&&P.sweptCircleTime(old.x-lastBall.x,old.y-lastBall.y,
-     candidate.x-old.x-(ball.x-lastBall.x),candidate.y-old.y-(ball.y-lastBall.y),R+.2,1)!==null)return p;
-   return {...p,...candidate};
+  localHold=Math.max(0,localHold-dt);goalHold=Math.max(0,goalHold-dt);
+  const motion=players.map((p,i)=>{
+   const v=frame.p[i],before={x:p.x,y:p.y};p.alive=Boolean(v[2]);p.connected=Boolean(v[3]);p.goals=v[4];p.remainingLives=v[5];
+   if(!p.alive)return {p,...before,vx:0,vy:0};
+   const target=i===index&&local&&p.connected&&frame.a&&!frame.z?local:{x:v[0],y:v[1]};
+   const next=M.movePosition(p,{kind:'target',x:target.x,y:target.y},dt,walls);
+   p.x=next.x;p.y=next.y;return {p,...before,vx:(p.x-before.x)/dt,vy:(p.y-before.y)/dt};
   });
-  poses=next.map(p=>({x:p.x,y:p.y,identity:p.identity,alive:p.alive,connected:p.connected}));
-  lastBall={x:ball.x,y:ball.y};return next;
+  scene.serve=frame.d;scene.steps++;
+  // The server alone starts a serve. While waiting, the ball is stationary.
+  if(frame.d>0||!frame.a||frame.z){
+   Object.assign(ball,{x:frame.b[0],y:frame.b[1],vx:frame.b[2],vy:frame.b[3]});
+   for(const m of motion)if(m.p.alive){const safe=M.safeVisualMove(m,{x:m.p.x,y:m.p.y},ball);Object.assign(m.p,safe);if(gap(m.p,ball)<R-.04)Object.assign(m.p,{x:frame.p[players.indexOf(m.p)][0],y:frame.p[players.indexOf(m.p)][1]});}
+   localHold=goalHold=0;scene.goalPending=false;return;
+  }
+  const anchor={x:frame.b[0],y:frame.b[1],vx:frame.b[2],vy:frame.b[3]};
+  const before={...ball},beforeContacts=scene.contacts,beforeHold=localHold,beforeGoal=goalHold,beforePending=scene.goalPending;
+  const dx=anchor.x-ball.x,dy=anchor.y-ball.y,d=Math.hypot(dx,dy);
+  // Track the authoritative ball trajectory when possible. If our local
+  // predicted paddle actually hits it, keep the immediate physical rebound
+  // briefly instead of pulling the ball back through the paddle.
+  if(goalHold>0){ball.vx=ball.vy=0;}
+  else if(localHold<=0&&d<=1100*dt+.5){ball.vx=dx/dt;ball.vy=dy/dt;}
+  else if(localHold<=0){const alpha=1-Math.exp(-8*dt);ball.vx+=(anchor.vx+dx*6-ball.vx)*alpha;ball.vy+=(anchor.vy+dy*6-ball.vy)*alpha;}
+  const speed=Math.hypot(ball.vx,ball.vy);if(speed>1100){ball.vx*=1100/speed;ball.vy*=1100/speed;}
+  function goal(owner){const w=walls.find(w=>w.owner===owner);if(w){const d=P.wallDistance(ball,w);ball.x+=w.nx*(.2-d);ball.y+=w.ny*(.2-d);}ball.vx=ball.vy=0;goalHold=.12;scene.goalPending=true;}
+  function attempt(){return P.advanceBall({dt,motion,ball,walls,star:null,ballPath:[],goalSafeAt:(w,b)=>goalSafe(w,b,players),bounceWall:w=>P.reflectWall(ball,w,!players[w.owner]?.alive),scoreGoal:goal,onStar:()=>false,onPaddle:m=>{scene.contacts++;if(m.p===players[index])localHold=.12;},containBall:()=>contain(ball,walls,players,goal),clearOfPaddles:(q,m)=>clearOf(q,players,m)});}
+  if(attempt()&&clearOf(ball,players,-.04))return;
+  // An unresolved multi-contact must not allow a disc to pass through the
+  // ball. Retry with stationary paddles; never fabricate a score.
+  Object.assign(ball,before);scene.contacts=beforeContacts;localHold=beforeHold;goalHold=beforeGoal;scene.goalPending=beforePending;
+  for(const m of motion){m.p.x=m.x;m.p.y=m.y;m.vx=m.vy=0;}
+  if(attempt()&&clearOf(ball,players,-.04))return;
+  Object.assign(ball,before);scene.contacts=beforeContacts;localHold=beforeHold;goalHold=beforeGoal;scene.goalPending=beforePending;
+ }
+ return {clear,sample({frame,geometry,index,walls,local,dt}){
+  if(!frame?.p||!geometry?.length)return null;
+  if(!scene||scene.players.length!==geometry.length)initialize(frame,geometry);else if(serveId!==frame.s)resetServe(frame);
+  const total=Math.max(0,Math.min(.05,Number.isFinite(dt)?dt:0));
+  if(total>0){const n=Math.max(1,Math.ceil(total/DT-1e-7));for(let i=0;i<n;i++)advance(frame,geometry,index,walls,local,total/n);}
+  return scene;
  }};
 }
-return {create,createScene,stepScene,smoothAwayFromContact,createRemotePresentation};
+return {create,createScene,stepScene,smoothAwayFromContact,createPresentationScene};
 });
